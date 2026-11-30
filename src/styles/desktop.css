@@ -1,0 +1,48 @@
+/* Desktop layout (>=1024px): full-width page per section, inner scroll for long lists. */
+@media (min-width:1024px){
+  body{background:radial-gradient(1400px 600px at 50% -160px,#16130d,#000)}
+  .app{max-width:none;padding-inline:44px}
+
+  /* full-bleed section headers: let the view's clip allow the -44px bleed */
+  .view.on{overflow-x:visible;overflow-y:clip}
+  .vb{margin:0 -44px 14px;border-radius:0;border-inline:0;height:110px}
+  .vb h2{font-size:30px}
+
+  /* dock: slightly wider pill on a solid band */
+  .dock nav{max-width:600px}
+
+  /* FAB only on home on wide screens (list pages have their own add controls) */
+  body:has(.view.on:not(#v-home)) .fabw{display:none}
+  .fabw{max-width:none;padding:0 40px}
+
+  /* home */
+  #v-home .hd{height:180px;border-radius:0;margin:0 -44px 14px}
+  #v-home .hdc{bottom:18px;inset-inline:48px}
+  #v-home h1{font-size:36px}
+  #v-home .brand img{width:42px}
+  #v-home .goal{min-height:96px}
+  #v-home .qt{min-height:76px}
+  #v-home .tiles{grid-template-columns:repeat(6,1fr)}
+  #v-home .tl2{min-height:96px}
+
+  /* lists: two-column grids with inner scroll */
+  #tl,#nl{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+  #tl{max-height:calc(100dvh - 330px)}
+  #nl{max-height:calc(100dvh - 280px)}
+  #wk{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start;max-height:calc(100dvh - 380px)}
+  #dkl{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+
+  /* prayers: header + orbit beside info */
+  #v-prayers .pc{min-height:0;display:grid;grid-template-columns:340px 1fr;gap:4px 22px;align-content:start}
+  #v-prayers .pc h3{grid-column:1/-1}
+  #v-prayers .orb{height:300px;grid-row:span 6}
+
+  @media (min-width:1500px){
+    #tl,#nl,#wk,#dkl{grid-template-columns:1fr 1fr 1fr}
+  }
+
+  @media (hover:hover){
+    .cd{transition:transform .25s var(--ea),border-color .25s}
+    .cd:hover{transform:translate3d(0,-2px,0)}
+  }
+}

@@ -1,0 +1,23 @@
+/* Shared app state and small helpers. Features import from here; nothing here imports features. */
+import * as MC from './core/index.js';
+
+export var $=function(i){return document.getElementById(i)};
+var ST=MC.getStorage(window);
+export var S={ST:ST,CORR:[],stLast:0,PERS:'',hooks:{}};
+export function warnSave(e){bn(e==='unavailable'?'التخزين في المتصفح مش شغال. بياناتك مش بتتحفظ. صدّر نسخة احتياطية من صفحة الإحصائيات.':'تعذّر حفظ بياناتك على الجهاز (المساحة ممتلئة أو التخزين محظور). صدّر نسخة احتياطية دلوقتي من صفحة الإحصائيات.');if(S.hooks.bkUI)S.hooks.bkUI()}
+export function ld(k,d){var r=MC.safeLoad(ST,k,d);if(r.corrupt)S.CORR.push(k);return r.value}
+export function sv(k,v){var r=MC.safeSave(ST,k,v);if(!r.ok){var n=Date.now();if(n-S.stLast>30000){S.stLast=n;warnSave(r.error)}}return r.ok}
+S.MIG=MC.migrate(ST);S.STOK=MC.storageAvailable(ST);
+export function ds(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+export function pad(n){return ('0'+n).slice(-2)}
+export function ea(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
+export function esc(s){var e=document.createElement('div');e.textContent=s;return e.innerHTML}
+S.today=ds(new Date());S.T=ld('tasks',[]);S.N=ld('notes',[]);S.PR=ld('pr',{});S.H=ld('hist',{});S.G=ld('goal','');S.TM=ld('ptm',['04:50','11:55','15:20','17:45','19:10']);S.open={};S.ed={};
+S.AD=ld('ad',{});S.cs=0;S.LOC=ld('loc',{lat:30.0131,lon:31.2089});S.CAL=ld('cal',null);S.NT=ld('nt',{});
+S.CALN=ld('cal_next',null);
+S.WK=ld('wk',{});S.WM=ld('wm',{});
+S.LASTX=ld('last_export',null);
+S.CITY=ld('city','');S.PADJ=ld('padj',{});S.CALTS=ld('cal_ts',null);S.TMSRC='approx';
+export function I(n,c){return '<svg class="i"><use href="#i-'+n+'"/></svg>'}
+export function bn(t){var a=$('al');a.textContent=t;a.classList.add('on');setTimeout(function(){a.classList.remove('on')},9000);a.onclick=function(){a.classList.remove('on')};try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+export function fdate(iso){try{return new Date(iso).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})}catch(e){return ''}}

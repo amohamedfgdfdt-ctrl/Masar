@@ -1,0 +1,43 @@
+=== npm ci ===
+
+added 15 packages, and audited 16 packages in 663ms
+
+5 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+npm ci exit: 0
+
+=== npm run build ===
+
+> masar@2.0.0 build
+> vite build && node scripts/inject-sw.js
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/assets/manifest-BI-KY44D.json                  0.85 kB │ gzip:  0.38 kB
+dist/index.html                                    11.52 kB │ gzip:  3.65 kB
+dist/assets/arefruqaa-700-latin-DsYZho2f.woff2     14.49 kB
+dist/assets/apple-touch-icon-BBRZz2ce.png          14.62 kB
+dist/assets/icon-192-CJ877DPi.png                  16.72 kB
+dist/assets/logo-brand-6mFsL44d.png                18.12 kB
+dist/assets/amiri-400-latin-Czk41Rjn.woff2         19.54 kB
+dist/assets/logo-splash-Bvv03xwe.png               19.84 kB
+dist/assets/amiri-700-latin-DIjoEGk6.woff2         20.30 kB
+dist/assets/bg-quote-BJZveyQ5.jpg                  25.02 kB
+dist/assets/cairo-variable-arabic-CJWMIGCx.woff2   30.90 kB
+dist/assets/cairo-variable-latin-PfPtmrPZ.woff2    33.82 kB
+dist/assets/arefruqaa-700-arabic-D30apH1C.woff2    45.94 kB
+dist/assets/bg-mosque-BKyZAuNS.jpg                 49.05 kB
+dist/assets/bg-header-2ZzseDcx.jpg                 82.42 kB
+dist/assets/bg-goal-UfyQwlo1.jpg                   83.21 kB
+dist/assets/amiri-700-arabic-D8FrblyB.woff2        99.97 kB
+dist/assets/amiri-400-arabic-D0NIBXga.woff2       108.56 kB
+dist/assets/index-Co9mwHqC.css                     39.49 kB │ gzip:  9.10 kB
+dist/assets/index-kgvy0woL.js                      77.68 kB │ gzip: 26.45 kB
+✓ built in 542ms
+sw.js: version 6f37be77b2 - 25 files precached
+npm run build exit: 0

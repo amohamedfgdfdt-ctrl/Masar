@@ -1,37 +1,67 @@
-# Masar (مَسَار)
+# مَسَار (Masar)
 
-A personal productivity web app in Arabic (RTL) that brings daily tasks, prayer times, notes, and adhkar into one clean interface.
+## للمستخدمين
 
-🔗 **Live demo:** https://amohamedfgdfdt-ctrl.github.io/Masar/
+مَسَار تطبيق عربي بيجمع يومك في مكان واحد: مهامك، صلواتك، أذكارك، خطتك الأسبوعية، وملاحظاتك. بيشتغل من المتصفح وممكن يتثبت على موبايلك زي أي تطبيق، وبيكمّل شغل حتى لو النت قطع.
 
-## Features
-- **Goal focus:** keep your main goal front and center on the home screen.
-- **Tasks and subtasks:** daily schedule, a completion progress ring, and undo on delete.
-- **Weekly planner:** plan your week at a glance.
-- **Prayer times:** live countdown to the next prayer, with location-based timings.
-- **Notifications:** optional prayer and task reminders; tapping a reminder opens the app.
-- **Adhkar:** a daily remembrance section.
-- **Notes:** quick personal notes.
-- **Statistics:** track your progress over time.
-- **Privacy-first:** data is stored locally in your browser (`localStorage`), with no account required.
+**الموقع:** https://amohamedfgdfdt-ctrl.github.io/Masar/
 
-## Tech Stack
-- HTML, CSS, and vanilla JavaScript (single-file app)
-- Service Worker (`sw.js`) for notification handling
-- [Aladhan API](https://aladhan.com/prayer-times-api) for prayer times
-- Google Fonts (Cairo, Amiri, Aref Ruqaa)
-- Hosted on GitHub Pages
+### التثبيت على الموبايل
+- **أندرويد (كروم):** افتح الموقع، اضغط قائمة النقاط الثلاث فوق، واختار "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية". أحياناً بيظهر زر "تثبيت التطبيق" جوه التطبيق نفسه في كارت الصلوات.
+- **آيفون (Safari):** افتح الموقع في Safari، اضغط زر المشاركة، واختار "إضافة إلى الشاشة الرئيسية".
+- أول فتح لازم يكون والنت شغال. بعدها التطبيق بيشتغل أوفلاين.
 
-## Run Locally
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/amohamedfgdfdt-ctrl/Masar.git
-   ```
-2. Serve the folder with any static server, for example:
-   ```bash
-   npx serve
-   ```
-3. Open `http://localhost:3000` in your browser.
+### الشغل بدون إنترنت
+بعد أول فتح، كل حاجة محلية بتشتغل أوفلاين: المهام، الملاحظات، تسجيل الصلوات، الأذكار، الخطة الأسبوعية، الإحصائيات، والنسخ الاحتياطي. لما النت يقطع بيظهر شريط فوق بيقول "أوفلاين". بياناتك متخزنة على جهازك نفسه (localStorage)، ومش بتتبعت لأي سيرفر عندنا.
 
-## Author
-**Idris** · [GitHub](https://github.com/amohamedfgdfdt-ctrl)
+### مواقيت الصلاة والمدينة
+- المواقيت بتتجاب من خدمة **Aladhan** بطريقة الهيئة المصرية العامة للمساحة (نفس حساب التقويم المصري)، وبتتخزن لشهر كامل.
+- لو النت قطع أو الخدمة فشلت أو اتأخرت، المواقيت بتتحسب **على جهازك** بنفس طريقة الهيئة المصرية. تحت الصلوات في سطر بيقولك المصدر وآخر تحديث.
+- المدينة الافتراضية **القاهرة**، وممكن تختار من 21 مدينة مصرية من "إعدادات المواقيت" في كارت الصلوات.
+- **GPS اختياري تماماً** ومش بيتطلب لوحده. لو ضغطت "استخدم موقعي"، إحداثيات جهازك بتتبعت لخدمة Aladhan عشان تجيب المواقيت. لو اخترت مدينة، اللي بتتبعت هو إحداثيات المدينة، مش مكانك. ومفيش أي بيانات تانية بتتبعت.
+- ممكن تزوّد أو تنقّص دقائق لكل صلاة لوحدها (من -60 لـ +60) من نفس المكان، والتعديل بيأثر على العرض والعد التنازلي والتنبيه.
+- تنبيهات الصلاة اختيارية برضه، وبتشتغل والتطبيق مفتوح.
+
+### نسخ بياناتك واسترجاعها
+من صفحة **الإحصائيات**: "تصدير نسخة احتياطية" بيحفظ كل حاجة في ملف JSON على جهازك، و"استعادة" بترجّعها من الملف. قبل الاستعادة بيظهرلك معاينة بإيه اللي هيتحط، وفي زرار تراجع بيرجّع بياناتك زي ما كانت قبل الاستعادة. مفيد كمان لو هتنقل بياناتك لموبايل تاني: صدّر من القديم واستورد في الجديد.
+
+---
+
+## للمطورين
+
+### التشغيل للتطوير
+```bash
+npm install
+npm run dev        # خادم تطوير Vite
+npm test           # 71 اختبار وحدة (Node بدون مكتبات)
+```
+بدون Node: ممكن تخدم مجلد المشروع بأي خادم ثابت (`python3 -m http.server`) وتفتح `index.html`، لأن الكود وحدات ES أصلية. ملاحظة: الـ Service Worker بيشتغل بس من `localhost` أو HTTPS.
+
+### البناء والنشر على GitHub Pages
+```bash
+npm run build      # بيبني dist/ بمسار أساسي /Masar/ وبيولّد قائمة التخزين المسبق لـ sw.js
+npm run preview    # معاينة dist محلياً
+```
+- المسار الأساسي `/Masar/` متظبط في `vite.config.js`. لو اسم المستودع اتغير: `VITE_BASE=/الاسم/ npm run build`.
+- **نشر تلقائي (اختياري):** ملف `.github/workflows/deploy.yml` بيبني وينشر `dist/` مع كل push على `main`. عشان يشتغل: في إعدادات المستودع Settings ← Pages ← Source اختار **GitHub Actions**.
+- **نشر يدوي:** ارفع محتوى `dist/` كما هو (مش مجلد dist نفسه) للفرع المنشور. خطوات تفصيلية بالعامية في `GO_LIVE_STEPS.md`.
+
+### الهيكل
+```
+index.html  manifest.json  sw.js  vite.config.js  package.json
+assets/ icons/ fonts/        # الصور والأيقونات والخطوط
+src/
+  main.js  store.js
+  core/        # constants, storage, backup, dates, cities
+  services/    # network, prayer-api, prayer-calculator
+  features/    # tasks, notes, statistics, planner, adhkar, backup, prayers
+  ui/          # navigation, sheets, motion, system (PWA)
+  data/        # adhkar.js
+  vendor/      # adhan-js (MIT) مدمجة محلياً
+  styles/      # fonts.css, main.css, pwa.css
+tests/         # run-tests.js (وحدة), e2e.html (متصفح)
+scripts/       # inject-sw.js
+```
+
+### الخطوط والتراخيص
+Cairo وAmiri وAref Ruqaa بترخيص SIL OFL 1.1 (نصوص التراخيص في `fonts/`). adhan-js بترخيص MIT (`src/vendor/ADHAN-LICENSE.md`). مفيش اعتماد على Google Fonts.

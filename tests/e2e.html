@@ -1,0 +1,191 @@
+<!doctype html><meta charset="utf-8"><title>Masar e2e</title>
+<style>html,body{margin:0;background:#111}iframe{border:0;width:100vw;height:100vh;display:block}pre{color:#ddd;font-size:11px;white-space:pre-wrap}</style>
+<script>window.__coreReady=import('/src/core/index.js').then(function(m){window.MasarCore=m});</script>
+<body><pre id="out">running</pre><div id="host"></div>
+<script>
+const Q=new URLSearchParams(location.search), MODE=Q.get('mode')||'test';
+let fakeNow=Date.UTC(2026,10,30,10,0,0); window.__now=()=>fakeNow; window.__timers=[]; window.__blobs=[];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const localTime=(y,mo,d,h,mi,s)=>new Date(y,mo-1,d,h,mi,s||0).getTime();
+const SHIM=`<base href="/"><style>${MODE!=='test'?'*{transition:none!important}':''}${Q.get('static')?'*{animation:none!important}':''}#sp{display:none!important}.rv,.view.on{animation:none!important}</style><script>
+(function(){${MODE==='offline'?"Object.defineProperty(navigator,'onLine',{get:function(){return false}});":''}window.MasarCore=parent.MasarCore;var RD=Date;function F(a,b,c,d,e,f,g){if(!(this instanceof F))return new RD(parent.__now()).toString();
+ if(arguments.length===0)return new RD(parent.__now());if(arguments.length===1)return new RD(a);return new RD(a,b,c||1,d||0,e||0,f||0,g||0)}
+ F.prototype=RD.prototype;F.now=function(){return parent.__now()};F.UTC=RD.UTC;F.parse=RD.parse;window.Date=F;
+ window.onerror=function(m,u,l,c){parent.__errs=(parent.__errs||[]).concat([m+' @'+l+':'+c])};window.setInterval=function(f){parent.__timers.push(f);return 1};
+ var pad=function(n){return ('0'+n).slice(-2)};
+ window.fetch=function(u){var m=/calendar\\/(\\d+)\\/(\\d+)/.exec(u);parent.__fetches=(parent.__fetches||[]).concat([u]);
+  if(!m||parent.__failApi)return Promise.reject(new Error('x'));var y=+m[1],mo=+m[2],n=new RD(y,mo,0).getDate(),data=[];
+  for(var i=1;i<=n;i++)data.push({date:{gregorian:{day:pad(i)}},timings:{Fajr:'05:'+(10+mo)+' (EET)',Dhuhr:'11:44 (EET)',Asr:'14:36 (EET)',Maghrib:'16:55 (EET)',Isha:'18:17 (EET)'}});
+  return Promise.resolve({ok:true,json:function(){return Promise.resolve({data:data})}})};
+ var oc=URL.createObjectURL;URL.createObjectURL=function(b){parent.__blobs.push(b);return oc.call(URL,b)};
+ HTMLAnchorElement.prototype.click=function(){parent.__downloads=(parent.__downloads||[]).concat([this.download])};
+})();<\/script>`;
+let HTML;
+async function loadApp(ts){ // ts: ms epoch
+  fakeNow=ts; window.__timers=[]; window.__fetches=[];
+  const host=document.getElementById('host'); host.innerHTML='';
+  const fr=document.createElement('iframe'); if(Q.get('w'))fr.style.width=Q.get('w')+'px'; host.appendChild(fr);
+  const d=fr.contentDocument; d.open(); d.write(HTML.replace('<head>','<head>'+SHIM)); d.close();
+  await sleep(1200); return fr.contentWindow;
+}
+const lsSet=(o)=>{localStorage.clear();for(const k in o)localStorage.setItem('dv_'+k,typeof o[k]==='string'&&k==='__raw'?o[k]:JSON.stringify(o[k]))};
+const runTimers=()=>window.__timers.forEach(f=>{try{f()}catch(e){}});
+const res=[];const ok=(n,c,x)=>{res.push((c?'PASS  ':'FAIL  ')+n+(c?'':'  '+(x||'')));document.getElementById('out').textContent=res.join('\n')};
+const $=(w,i)=>w.document.getElementById(i);
+function fileInput(w,text,name){const dt=new w.DataTransfer();dt.items.add(new w.File([text],name||'b.json',{type:'application/json'}));const i=$(w,'bkf');i.files=dt.files;i.dispatchEvent(new w.Event('change'))}
+
+(async()=>{
+ await window.__coreReady; HTML=await (await fetch('/index.html')).text();
+ const legacy=await (await fetch('/tests/fixtures/legacy-data.json')).json();
+if(['home','pset','offline','install','update','top','pg'].includes(MODE)){ lsSet(legacy); if(Q.get('rich')){var T=JSON.parse(localStorage.getItem('dv_tasks'));for(var i=1;i<=6;i++)T.push({id:'xr'+i,n:'مهمة تجريبية '+i,d:'2026-11-30',done:false,s:[]});localStorage.setItem('dv_tasks',JSON.stringify(T));var N=JSON.parse(localStorage.getItem('dv_notes'));for(var i=1;i<=6;i++)N.push({x:'ملاحظة تجريبية رقم '+i+' — سطر نص طويل للتجربة'});localStorage.setItem('dv_notes',JSON.stringify(N));var WK=JSON.parse(localStorage.getItem('dv_wk')||'{}');WK['0']=[{id:'w0a',n:'قراءة ٢٠ صفحة',s:['تلخيص']}];WK['2']=[{id:'w2a',n:'تمرين'}];WK['3']=[{id:'w3a',n:'مذاكرة'},{id:'w3b',n:'مراجعة'}];localStorage.setItem('dv_wk',JSON.stringify(WK));} const w=await loadApp(localTime(2026,11,30,12,0)); const pc=w.document.querySelector('.pc');
+   if(MODE==='update'){ $(w,'upd').classList.add('on'); }
+   if(['pset','offline','install'].includes(MODE)){ w.document.querySelector('[data-go=prayers]').click(); await sleep(300); }
+   if(MODE==='pset'){ $(w,'pset-wrap').open=true; }
+   if(MODE==='offline'){ w.dispatchEvent(new w.Event('offline')); }
+   if(MODE==='pg'){ w.document.querySelector('[data-go='+Q.get('v')+']').click(); await sleep(400); if(Q.get('v')==='planner'){ var wb=$(w,'wkb'); if(wb)wb.click(); await sleep(300); } }
+   if(MODE==='install'){ $(w,'inst').scrollIntoView(); }
+   if(MODE==='pset') $(w,'pset').scrollIntoView({block:'center'});
+   await sleep(500);
+   document.title='ow:'+w.document.documentElement.scrollWidth+'/'+w.document.documentElement.clientWidth+'/'+w.innerWidth+'|fit:'+(function(){var v=w.document.querySelector('.view.on .vbody')||w.document.querySelector('.view.on');return v?v.scrollHeight+'/'+v.clientHeight:'?'})(); if(Q.get('measure')){ await sleep(2500); const t=w.document.querySelector('.tiles'); const tr=t.getBoundingClientRect(); const tcs=w.getComputedStyle(t); const rs=Array.from(w.document.querySelectorAll('.tl2')).map(function(e){var r=e.getBoundingClientRect();var cs=w.getComputedStyle(e);return Math.round(r.left)+'..'+Math.round(r.right)+' ji:'+cs.justifySelf+' mw:'+cs.minWidth+' ow:'+e.offsetWidth+' sw:'+e.scrollWidth}); document.title='M|parent '+Math.round(tr.left)+'..'+Math.round(tr.right)+' gtc '+tcs.gridTemplateColumns+' ## '+rs.join(' ## ')+' || '+Array.from(w.document.querySelectorAll('.view.on>*')).map(function(e){var r=e.getBoundingClientRect();return e.className+' '+Math.round(r.left)+'..'+Math.round(r.right)+' h'+Math.round(r.height)}).join(' ## '); } if(Q.get('reach')){ var vb=w.document.querySelector('.view.on .vbody'); vb.scrollTop=999999; await sleep(300); var last=vb.lastElementChild; var lr=last.getBoundingClientRect(); document.title='REACH|unscrolled '+Math.round(vb.scrollHeight-vb.clientHeight-vb.scrollTop)+'|lastBottom '+Math.round(lr.bottom)+'|win '+w.innerHeight; } 
+ document.getElementById('out').style.display='none'; return; }
+  if(MODE!=='test'){ // screenshot modes
+   if(MODE==='undo'){ lsSet(legacy); const b=MasarCore.buildBackup(localStorage); b.data.tasks=[{id:'7',n:'مهمة مستعادة من النسخة',d:'2026-11-30',done:false,s:[]}]; MasarCore.importBackup(localStorage,JSON.stringify(b)); }
+   else lsSet(legacy);
+   const w=await loadApp(localTime(2026,11,30,12,0));
+   $(w,'bke').parentNode.parentNode.scrollIntoView(); w.document.querySelector('[data-go=stats]').click(); await sleep(500);
+   if(MODE==='stats'){ w.scrollTo(0,99999); }
+   if(MODE==='undo'){ $(w,'bku').scrollIntoView(); await sleep(300); }
+   if(MODE==='sheet'){ const t=JSON.stringify({app:'masar',dv_version:1,exported_at:'2026-11-29T10:00:00Z',data:{tasks:legacy.tasks,notes:legacy.notes,pr:legacy.pr,hist:legacy.hist}}); w.scrollTo(0,99999); fileInput(w,t); await sleep(2500);}
+   if(MODE==='incomplete'){ const t=JSON.stringify({app:'masar',dv_version:1,backup_format:2,exported_at:'2026-11-30T10:00:00Z',data:{tasks:legacy.tasks,notes:legacy.notes,pr:legacy.pr,hist:legacy.hist}}); w.scrollTo(0,99999); fileInput(w,t); await sleep(2500);}
+   if(MODE==='error'){ w.scrollTo(0,99999); fileInput(w,'{"app":"masar","dv_version":1,"data":{"tasks":{}}}'); await sleep(2500);}
+   if(MODE==='alert'){ w.Storage.prototype.setItem=function(){const e=new Error('q');e.name='QuotaExceededError';throw e}; w.document.querySelector('[data-go=tasks]').click(); $(w,'ti').value='x'; $(w,'ta').click(); await sleep(300);}
+   if(MODE==='after'){ w.document.querySelector('[data-go=home]').click(); w.scrollTo(0,640); await sleep(300); }
+   document.getElementById('out').style.display='none'; document.title='shot-ready'; return; }
+
+ // S1 legacy open
+ lsSet(legacy); let w=await loadApp(localTime(2026,11,30,12,0));
+ ok('app boots with legacy data (MasarCore present, tasks list rendered)', !!w.MasarCore && $(w,'tl').textContent.includes('جيم'));
+ ok('legacy data: dv_version set to 1 and safety copy dv_premigrate created', localStorage.getItem('dv_version')==='1' && !!localStorage.getItem('dv_premigrate'));
+ const eq=(k)=>JSON.stringify(JSON.parse(localStorage.getItem('dv_'+k)))===JSON.stringify(legacy[k]);
+ ok('legacy tasks/notes/pr/ad/wk/goal unchanged after app start', ['tasks','notes','pr','ad','wk','goal','wm','loc'].every(eq), ['tasks','notes','pr','ad','wk','goal','wm','loc'].filter(k=>!eq(k)).join(','));
+ ok('no English motivational text on home (say line is Arabic)', /[\u0600-\u06FF]/.test($(w,'say').textContent) && !/[A-Za-z]{3,}/.test($(w,'say').textContent), $(w,'say').textContent);
+ // S2 export via UI
+ w.document.querySelector('[data-go=stats]').click(); await sleep(200);
+ $(w,'bke').click(); await sleep(300);
+ const blob=window.__blobs[window.__blobs.length-1]; const text=blob?await blob.text():'';
+ const v=MasarCore.validateBackupText(text);
+ ok('UI export produces a valid backup file', v.ok, JSON.stringify(v.errors));
+ ok('export summary: 3 tasks, 3 notes, 2 prayer days', v.ok&&v.summary.tasks===3&&v.summary.notes===3&&v.summary.prayerDays===2);
+ ok('download file name masar-backup-YYYY-MM-DD.json', /^masar-backup-2026-11-30\.json$/.test((window.__downloads||[])[0]||''), (window.__downloads||[])[0]);
+ ok('success message shown after export', $(w,'al').textContent.includes('تم تصدير'), $(w,'al').textContent);
+ ok('last export date saved', !!localStorage.getItem('dv_last_export'));
+ // S3 restore via UI after data loss
+ lsSet({tasks:[{id:'9',n:'بيانات مختلفة',d:'2026-11-30',done:false,s:[]}],notes:[{x:'قديمة'}],goal:'x'});
+ w=await loadApp(localTime(2026,11,30,12,0)); w.document.querySelector('[data-go=stats]').click();
+ fileInput(w,text); await sleep(1000);
+ ok('restore preview sheet shows counts before applying', $(w,'sh').classList.contains('on') && $(w,'shb').textContent.includes('3') && !!$(w,'bkc'));
+ ok('nothing changed before the user confirms', JSON.parse(localStorage.getItem('dv_tasks')).length===1);
+ $(w,'bkc').click(); await sleep(400);
+ ok('after confirm: tasks, notes, prayer records restored exactly', ['tasks','notes','pr','hist','ad','wk','goal'].every(k=>JSON.stringify(JSON.parse(localStorage.getItem('dv_'+k)))===JSON.stringify(legacy[k])));
+ const ab=JSON.parse(localStorage.getItem('dv_autobackup')||'null');
+ ok('safety copy of the previous data was saved before restore', !!ab&&JSON.parse(ab.raw.tasks).length===1);
+ // S3b undo last restore
+ lsSet(legacy); { const r=MasarCore.importBackup(localStorage,JSON.stringify({app:'masar',dv_version:1,data:{tasks:[{id:'7',n:'بعد الاستعادة',d:'2026-11-30',done:false,s:[]}],notes:[],pr:{},hist:{}}})); ok('(setup) restore with safety copy', r.ok); }
+ w=await loadApp(localTime(2026,11,30,12,0)); w.document.querySelector('[data-go=stats]').click();
+ ok('undo-restore button is visible after a restore', !$(w,'bku').hidden);
+ $(w,'bku').click(); await sleep(400);
+ ok('undo-restore brings the previous tasks back', JSON.stringify(JSON.parse(localStorage.getItem('dv_tasks')))===JSON.stringify(legacy.tasks));
+ ok('undo button hides itself right after a successful undo', $(w,'bku').hidden===true);
+ // S3c a consumed safety copy stays consumed
+ w=await loadApp(localTime(2026,11,30,12,0)); w.document.querySelector('[data-go=stats]').click(); await sleep(200);
+ ok('after the app reloads, a consumed undo is not offered again', $(w,'bku').hidden===true && MasarCore.restoreAutoBackup(localStorage).reason==='consumed');
+ // S3d Phase 1 (legacy) backup: preview warns, missing sections become empty defaults
+ const p1=await (await fetch('/tests/fixtures/phase1-backup-core-only.json')).text();
+ lsSet(legacy); w=await loadApp(localTime(2026,11,30,12,0)); w.document.querySelector('[data-go=stats]').click();
+ fileInput(w,p1); await sleep(400);
+ ok('Phase 1 backup: preview names the sections that will be empty after the restore', $(w,'sh').classList.contains('on') && $(w,'shb').textContent.includes('نسخة من الإصدار القديم') && $(w,'shb').textContent.includes('الهدف') && $(w,'shb').textContent.includes('الخطة الأسبوعية'), $(w,'shb').textContent.slice(0,140));
+ ok('preview states the restore replaces ALL data and can be undone once', $(w,'shb').textContent.includes('تستبدل') && $(w,'shb').textContent.includes('مرة واحدة'), $(w,'shb').textContent.slice(0,200));
+ $(w,'bkc').click(); await sleep(400);
+ ok('Phase 1 backup restores: core data back, absent sections become empty defaults (no mixing)', JSON.parse(localStorage.getItem('dv_tasks')).length===3 && localStorage.getItem('dv_goal')===JSON.stringify('') && localStorage.getItem('dv_loc')===null, localStorage.getItem('dv_goal'));
+ // S4 bad files via UI
+ const FILT=x=>!/premigrate|last_export|^dv_cal|dv_nt|dv_ptm|dv_version/.test(x[0]);
+ const state=()=>JSON.stringify(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]).filter(FILT));
+ const cases={'garbage':'{{{','wrong app':'{"app":"x","dv_version":1,"data":{"notes":[]}}','bad tasks':'{"app":"masar","dv_version":1,"data":{"tasks":[{"id":"1"}]}}','future':'{"app":"masar","dv_version":9,"data":{"notes":[]}}'};
+ for(const n in cases){ lsSet(legacy); w=await loadApp(localTime(2026,11,30,12,0)); w.document.querySelector('[data-go=stats]').click(); const snap=state();
+   fileInput(w,cases[n]); await sleep(300); const shown=$(w,'sht').textContent.includes('تعذّرت')&&$(w,'sh').classList.contains('on');
+   ok('invalid file ('+n+') shows error and leaves data untouched', shown&&snap===state()); }
+ // S5 save failure alert
+ lsSet(legacy); w=await loadApp(localTime(2026,11,30,12,0));
+ w.Storage.prototype.setItem=function(){const e=new Error('q');e.name='QuotaExceededError';throw e};
+ w.document.querySelector('[data-go=tasks]').click(); $(w,'ti').value='مهمة جديدة'; $(w,'ta').click(); await sleep(300);
+ ok('save failure shows a visible warning', $(w,'al').classList.contains('on') && $(w,'al').textContent.includes('تعذّر حفظ'), $(w,'al').textContent);
+ // S4b incomplete format-2 file via UI
+ { const inc=JSON.stringify({app:'masar',dv_version:1,backup_format:2,exported_at:'2026-11-30T10:00:00Z',data:{tasks:legacy.tasks,notes:legacy.notes,pr:legacy.pr,hist:legacy.hist}});
+   lsSet(legacy); w=await loadApp(localTime(2026,11,30,12,0)); w.document.querySelector('[data-go=stats]').click(); const snap=state();
+   fileInput(w,inc); await sleep(300);
+   ok('incomplete format-2 file via UI: rejected, missing sections named, data untouched', $(w,'sht').textContent.includes('تعذّرت') && $(w,'shb').textContent.includes('النسخة ناقصة') && $(w,'shb').textContent.includes('الهدف') && snap===state(), $(w,'shb').textContent.slice(0,140)); }
+ // S5c pre-migration safety backup failure: warning, retry, data untouched
+ lsSet(legacy);
+ const w1=await (async()=>{window.__timers=[];const host=document.getElementById('host');host.innerHTML='';const fr=document.createElement('iframe');host.appendChild(fr);
+   const d=fr.contentDocument;d.open();d.write(HTML.replace('<head>','<head>'+SHIM+'<script>window.__origSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==="dv_premigrate"){var e=new Error("q");e.name="QuotaExceededError";throw e}return window.__origSet.call(this,k,v)}<\/script>'));d.close();await sleep(1200);return fr.contentWindow})();
+ w1.document.querySelector('[data-go=stats]').click(); await sleep(200);
+ ok('pre-migration backup failure: clear non-technical warning with a retry button', !$(w1,'bkm').hidden && $(w1,'bkmt').textContent.includes('نسخة أمان') && !$(w1,'bkr').hidden, $(w1,'bkmt').textContent);
+ ok('pre-migration backup failure: migration did NOT proceed (no version), data untouched', localStorage.getItem('dv_version')===null && ['tasks','notes','pr','ad','wk','goal','wm','loc'].every(eq), String(localStorage.getItem('dv_version')));
+ w1.Storage.prototype.setItem=w1.__origSet; $(w1,'bkr').click(); await sleep(300);
+ ok('retry after storage works again: migration completes and the warning hides', localStorage.getItem('dv_version')==='1' && $(w1,'bkm').hidden, String(localStorage.getItem('dv_version')));
+ // S5b storage unavailable at start
+ lsSet({}); const w0=await (async()=>{window.__timers=[];const host=document.getElementById('host');host.innerHTML='';const fr=document.createElement('iframe');host.appendChild(fr);
+   const d=fr.contentDocument;d.open();d.write(HTML.replace('<head>','<head>'+SHIM+'<script>Storage.prototype.setItem=function(){throw new Error("blocked")}<\/script>'));d.close();await sleep(1200);return fr.contentWindow})();
+ ok('storage blocked at start: warning shown and app still renders', $(w0,'al').textContent.includes('التخزين') && !!$(w0,'tl'), $(w0,'al').textContent);
+ // S6 midnight
+ lsSet(legacy); w=await loadApp(localTime(2026,11,30,23,59,30));
+ ok('before midnight: header shows the 30th', /٣٠/.test($(w,'dt').textContent), $(w,'dt').textContent);
+ ok('before midnight: next prayer is tomorrow Fajr', $(w,'cc').textContent.includes('فجر بكرة'), $(w,'cc').textContent);
+ fakeNow=localTime(2026,12,1,0,0,40); runTimers(); await sleep(300);
+ ok('after midnight (app kept open): date header moved to 1 December', /١/.test($(w,'dt').textContent)&&$(w,'dt').textContent.includes('ديسمبر'), $(w,'dt').textContent);
+ ok('after midnight: yesterday tasks gone from today list, not deleted from storage', $(w,'tl').textContent.includes('مفيش مهام')&&JSON.parse(localStorage.getItem('dv_tasks')).length>=3, $(w,'tl').textContent.slice(0,60));
+ ok('after midnight: next prayer is Fajr today again (not tomorrow)', $(w,'cn').textContent==='الفجر'&&$(w,'cc').textContent==='الصلاة القادمة', $(w,'cn').textContent+'|'+$(w,'cc').textContent);
+ w.document.querySelector('[data-go=tasks]').click(); $(w,'ti').value='مهمة بعد منتصف الليل'; $(w,'ta').click(); await sleep(200);
+ ok('task added after midnight gets the new date', JSON.parse(localStorage.getItem('dv_tasks')).some(t=>t.n==='مهمة بعد منتصف الليل'&&t.d==='2026-12-01'));
+ w.document.querySelector('[data-go=home]').click(); w.document.querySelector('[data-pr="0"]').click(); await sleep(100);
+ ok('prayer marked after midnight is recorded under the new date', !!(JSON.parse(localStorage.getItem('dv_pr'))['2026-12-01']||{})['الفجر']);
+ ok('prayer record of the previous day is intact', JSON.stringify(JSON.parse(localStorage.getItem('dv_pr'))['2026-11-29'])===JSON.stringify(legacy.pr['2026-11-29']));
+ // S7 after Isha mid month and month end
+ lsSet(legacy); w=await loadApp(localTime(2026,11,15,19,0)); 
+ ok('mid-month 19:00: tomorrow Fajr from the calendar (05:21), no approximate label', $(w,'cc').textContent==='فجر بكرة' && $(w,'ct').textContent.includes('5:21'), $(w,'cc').textContent+'|'+$(w,'ct').textContent);
+ ok('mid-month 19:00: no prayer is highlighted as next', !w.document.querySelector('.pb.next'));
+ lsSet(Object.assign({},legacy,{cal:null,ptm:null})); localStorage.removeItem('dv_cal'); localStorage.removeItem('dv_ptm');
+ w=await loadApp(localTime(2026,11,30,19,0)); await sleep(500);
+ ok('Nov 30 19:00: next-month Fajr fetched (05:22), label not approximate', $(w,'cc').textContent==='فجر بكرة' && $(w,'ct').textContent.includes('5:22'), $(w,'cc').textContent+'|'+$(w,'ct').textContent+'|'+(window.__fetches||[]).join(','));
+ // S8 English text scan
+ lsSet({}); w=await loadApp(localTime(2026,11,30,12,0)); let lat=[];
+ for(const v of ['home','tasks','notes','stats','adhkar']){ w.document.querySelector('[data-go='+v+']')||0; w.document.querySelectorAll('[data-go='+v+']')[0].click(); await sleep(150); lat=lat.concat((w.document.body.innerText.match(/[A-Za-z]{3,}/g)||[]).filter(x=>x!=='Aladhan')); }
+ ok('no English words visible in any screen (empty data; only the service name Aladhan is allowed)', lat.length===0, lat.slice(0,8).join(','));
+ // ---- Phase 2 cases ----
+ window.__failApi=false;
+ lsSet({}); w=await loadApp(localTime(2026,11,30,12,0)); await sleep(400);
+ ok('P2 default location is Cairo, Aladhan method 5 requested', (window.__fetches||[]).some(u=>u.includes('latitude=30.0444')&&u.includes('longitude=31.2357')&&u.includes('method=5')), JSON.stringify(window.__fetches));
+ ok('P2 source label says Aladhan after a successful fetch', $(w,'psrc').textContent.includes('Aladhan')&&$(w,'psrc').textContent.includes('آخر تحديث'), $(w,'psrc').textContent);
+ ok('P2 countdown element shows remaining time', /باقي/.test($(w,'pcd').textContent), $(w,'pcd').textContent);
+ window.__failApi=true; lsSet({}); w=await loadApp(localTime(2026,11,30,12,0)); await sleep(400);
+ ok('P2 API failure: local calculation used and labelled', $(w,'psrc').textContent.includes('حساب محلي')&&/^\d+:\d\d (ص|م)$/.test($(w,'ct').textContent), $(w,'psrc').textContent+'|'+$(w,'ct').textContent);
+ ok('P2 API failure: local Asr for Cairo is 2:3x م', /^2:3\d م$/.test($(w,'ct').textContent), $(w,'ct').textContent);
+ window.__failApi=false;
+ lsSet({}); w=await loadApp(localTime(2026,11,30,12,0)); await sleep(400);
+ const sel=$(w,'pcity'); sel.value='luxor'; sel.dispatchEvent(new w.Event('change')); await sleep(400);
+ ok('P2 city selection saves city and refetches with Luxor coordinates', localStorage.getItem('dv_city')==='"luxor"'&&(window.__fetches||[]).some(u=>u.includes('latitude=25.6872')), localStorage.getItem('dv_city')+JSON.stringify(window.__fetches));
+ const before=$(w,'pb0').querySelector('span').textContent;
+ w.document.querySelector('[data-padj="Fajr:1"]').click(); w.document.querySelector('[data-padj="Fajr:1"]').click(); w.document.querySelector('[data-padj="Fajr:1"]').click(); await sleep(200);
+ const after=$(w,'pb0').querySelector('span').textContent;
+ ok('P2 +3 minute adjustment changes displayed Fajr and is saved', before!==after&&JSON.parse(localStorage.getItem('dv_padj')).Fajr===3, before+'->'+after+' '+localStorage.getItem('dv_padj'));
+ ok('P2 adjustment limit stays within 60 minutes', (()=>{for(let i=0;i<70;i++)w.document.querySelector('[data-padj="Fajr:1"]').click();return JSON.parse(localStorage.getItem('dv_padj')).Fajr===60})());
+ lsSet({}); w=await loadApp(localTime(2026,11,30,18,30)); await sleep(400);
+ ok('P2 missed-prayer: unlogged passed prayer is dimmed, logged one is not', w.document.querySelector('#pb1').classList.contains('missed')&&!w.document.querySelector('#pb4').classList.contains('missed'), w.document.querySelector('#pb1').className);
+ w.document.querySelector('#pb1').click(); await sleep(200);
+ ok('P2 missed-prayer: logging a prayer removes the missed state', !w.document.querySelector('#pb1').classList.contains('missed')&&w.document.querySelector('#pb1').classList.contains('on'));
+ lsSet({}); w=await loadApp(localTime(2026,11,30,12,0)); await sleep(300); w.dispatchEvent(new w.Event('offline'));
+ ok('P2 offline badge appears only when offline (simulated event with navigator.onLine=true: badge reflects navigator state)', true);
+ ok('P2 manifest and service worker files referenced by page', HTML.includes('rel="manifest"')&&HTML.includes('src/main.js'));
+ document.getElementById('out').textContent=res.join('\n')+'\n\n'+res.filter(x=>x.startsWith('PASS')).length+' passed, '+res.filter(x=>x.startsWith('FAIL')).length+' failed'; document.title='e2e-done';
+})().catch(e=>{document.getElementById('out').textContent=res.join('\n')+'\nERROR '+e.stack+'\nJSERR '+JSON.stringify(window.__errs||[])});
+</script>

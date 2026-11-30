@@ -1,0 +1,57 @@
+PASS  app boots with legacy data (MasarCore present, tasks list rendered)
+PASS  legacy data: dv_version set to 1 and safety copy dv_premigrate created
+PASS  legacy tasks/notes/pr/ad/wk/goal unchanged after app start
+PASS  no English motivational text on home (say line is Arabic)
+PASS  UI export produces a valid backup file
+PASS  export summary: 3 tasks, 3 notes, 2 prayer days
+PASS  download file name masar-backup-YYYY-MM-DD.json
+PASS  success message shown after export
+PASS  last export date saved
+PASS  restore preview sheet shows counts before applying
+PASS  nothing changed before the user confirms
+PASS  after confirm: tasks, notes, prayer records restored exactly
+PASS  safety copy of the previous data was saved before restore
+PASS  (setup) restore with safety copy
+PASS  undo-restore button is visible after a restore
+PASS  undo-restore brings the previous tasks back
+PASS  undo button hides itself right after a successful undo
+PASS  after the app reloads, a consumed undo is not offered again
+PASS  Phase 1 backup: preview names the sections that will be empty after the restore
+PASS  preview states the restore replaces ALL data and can be undone once
+PASS  Phase 1 backup restores: core data back, absent sections become empty defaults (no mixing)
+PASS  invalid file (garbage) shows error and leaves data untouched
+PASS  invalid file (wrong app) shows error and leaves data untouched
+PASS  invalid file (bad tasks) shows error and leaves data untouched
+PASS  invalid file (future) shows error and leaves data untouched
+PASS  save failure shows a visible warning
+PASS  incomplete format-2 file via UI: rejected, missing sections named, data untouched
+PASS  pre-migration backup failure: clear non-technical warning with a retry button
+PASS  pre-migration backup failure: migration did NOT proceed (no version), data untouched
+PASS  retry after storage works again: migration completes and the warning hides
+PASS  storage blocked at start: warning shown and app still renders
+PASS  before midnight: header shows the 30th
+PASS  before midnight: next prayer is tomorrow Fajr
+PASS  after midnight (app kept open): date header moved to 1 December
+PASS  after midnight: yesterday tasks gone from today list, not deleted from storage
+PASS  after midnight: next prayer is Fajr today again (not tomorrow)
+PASS  task added after midnight gets the new date
+PASS  prayer marked after midnight is recorded under the new date
+PASS  prayer record of the previous day is intact
+PASS  mid-month 19:00: tomorrow Fajr from the calendar (05:21), no approximate label
+PASS  mid-month 19:00: no prayer is highlighted as next
+PASS  Nov 30 19:00: next-month Fajr fetched (05:22), label not approximate
+PASS  no English words visible in any screen (empty data; only the service name Aladhan is allowed)
+PASS  P2 default location is Cairo, Aladhan method 5 requested
+PASS  P2 source label says Aladhan after a successful fetch
+PASS  P2 countdown element shows remaining time
+PASS  P2 API failure: local calculation used and labelled
+PASS  P2 API failure: local Asr for Cairo is 2:3x م
+PASS  P2 city selection saves city and refetches with Luxor coordinates
+PASS  P2 +3 minute adjustment changes displayed Fajr and is saved
+PASS  P2 adjustment limit stays within 60 minutes
+PASS  P2 missed-prayer: unlogged passed prayer is dimmed, logged one is not
+PASS  P2 missed-prayer: logging a prayer removes the missed state
+PASS  P2 offline badge appears only when offline (simulated event with navigator.onLine=true: badge reflects navigator state)
+PASS  P2 manifest and service worker files referenced by page
+
+55 passed, 0 failed

@@ -1,0 +1,93 @@
+Backup / export
+  PASS  export has app id, dv_version and all user keys
+  PASS  export uses the current backup format: every section present even from empty storage, validates with nothing missing
+  PASS  exported file validates
+Restore
+  PASS  round trip: export, wipe, import restores identical data
+  PASS  restore over existing data keeps a safety copy and undo brings old data back
+  PASS  round trip keeps removed-key semantics: sections that are null in the file are cleared on the device
+Phase 1.1: backup completeness and full-replace restore
+  PASS  Phase 1 file with only core sections restores; sections it never carried get empty defaults (no mixing with old data)
+  PASS  full Phase 1 file (all 10 sections, no backup_format field) restores completely
+  PASS  incomplete format-2 file (sections missing) is rejected with the missing section names, data untouched
+  PASS  incomplete Phase 1 file (a core section missing) is rejected, data untouched
+  PASS  a backup_format newer than the app is rejected, data untouched
+  PASS  invalid backup_format value is rejected
+Phase 1.1: undo-restore state
+  PASS  undo works exactly once: second attempt is refused as consumed and changes nothing
+  PASS  undo availability helpers: none, valid (with date), consumed
+  PASS  a corrupt or tampered safety copy is never applied
+[Masar] undo-write-failed hist:QuotaExceededError
+[Masar] rollback-failed hist:QuotaExceededError
+  PASS  undo write failure rolls back: current data intact, copy still usable, retry succeeds
+[Masar] undo-consume-failed QuotaExceededError
+  PASS  undo consume failure: the undo itself is rolled back, current data intact, copy still valid
+  PASS  no loss of tasks, notes, prayer records through export/import
+Invalid / corrupt files (existing data must stay untouched)
+  PASS  rejects: empty file
+  PASS  rejects: not json
+  PASS  rejects: json array
+  PASS  rejects: null
+  PASS  rejects: wrong app
+  PASS  rejects: missing version
+  PASS  rejects: version 0
+  PASS  rejects: future version
+  PASS  rejects: no data
+  PASS  rejects: no known keys
+  PASS  rejects: tasks not a list
+  PASS  rejects: task bad date
+  PASS  rejects: task done not boolean
+  PASS  rejects: note not text
+  PASS  rejects: hist out of range
+  PASS  rejects: loc out of range
+  PASS  rejects: proto pollution key
+  PASS  rejects: valid key + one bad key
+  PASS  rejects: huge file
+  PASS  truncated real backup is rejected
+Write failures
+[Masar] import-safety-copy-failed QuotaExceededError
+  PASS  safety copy cannot be saved: import aborted, data untouched
+[Masar] import-write-failed hist:QuotaExceededError
+  PASS  write fails half way: everything rolled back
+  PASS  safeSave reports quota failure instead of swallowing it
+  PASS  storageAvailable detects blocked/full storage
+  PASS  getStorage returns null when access throws
+Corrupt stored data and migration
+  PASS  corrupt stored JSON is preserved, default returned
+  PASS  legacy data (no dv_version): safety copy + version set, data byte-identical
+  PASS  fresh install: no premigrate copy, version set
+[Masar] migrate-newer 5
+  PASS  storage written by a newer version is not overwritten
+[Masar] premigrate-failed Error
+  PASS  migration aborts when the safety copy cannot be saved
+Phase 1.1: pre-migration backup failure feedback
+[Masar] premigrate-failed QuotaExceededError
+  PASS  migration does NOT proceed when the pre-migration safety backup fails; data and version untouched; retry succeeds
+[Masar] migrate-version-write-failed QuotaExceededError
+  PASS  migration version-write failure: version unset, data untouched, safety copy kept, retry succeeds
+  PASS  a corrupt (non-numeric) stored version is treated as unversioned legacy data
+[Masar] migrate-read-failed Error
+  PASS  migration with unreadable storage reports reason read
+[Masar] migrate-no-storage 
+  PASS  migration without storage reports reason no-storage
+Next prayer (H5) and dates (H6)
+  PASS  before Fajr: Fajr today
+  PASS  00:01 after midnight: Fajr today
+  PASS  between prayers
+  PASS  exact prayer minute counts as current/next
+  PASS  one minute after Isha: tomorrow Fajr, not a missed prayer
+  PASS  23:59: tomorrow Fajr
+  PASS  tomorrow unknown: falls back to today Fajr flagged approximate
+  PASS  invalid tomorrow value is ignored
+  PASS  cleanTime handles Aladhan format
+  PASS  tomorrowOf crosses month and year ends
+  PASS  dayChanged across midnight
+  PASS  P2 addMinutes basic + wrap + bad input
+  PASS  P2 local calculation, Cairo 2026-11-30 matches Aladhan (method 5) within 2 minutes
+  PASS  P2 local calculation differs by city (Aswan vs Alexandria)
+  PASS  P2 cities list: 21 Egyptian cities, valid coords, Cairo default
+  PASS  P2 backup format 3 carries city and padj; export/import round trip
+  PASS  P2 validation rejects bad city / padj
+  PASS  P2 format-2 backup (10 keys, no city/padj) still imports and leaves city/padj untouched
+
+71 passed, 0 failed

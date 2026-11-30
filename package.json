@@ -1,0 +1,19 @@
+{
+  "name": "masar",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "مَسَار — تطبيق إنتاجية وعبادة يومي (PWA)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/inject-sw.js",
+    "preview": "vite preview",
+    "test": "node tests/run-tests.js"
+  },
+  "devDependencies": {
+    "vite": "^7.2.4"
+  },
+  "dependencies": {
+    "adhan": "^4.4.3"
+  }
+}
