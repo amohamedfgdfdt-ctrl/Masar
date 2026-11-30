@@ -29,7 +29,7 @@ function put(req, res) {
 }
 self.addEventListener('fetch', function (e) {
   var r = e.request;
-  if (r.method !== 'GET' || !sameOrigin(r.url)) return; /* never touch Aladhan or any external request */
+  if (r.method !== 'GET' || !sameOrigin(r.url) || /\.apk(\?|$)/i.test(r.url)) return; /* never touch Aladhan or any external request */
   if (r.mode === 'navigate') {
     e.respondWith(
       new Promise(function (resolve, reject) {

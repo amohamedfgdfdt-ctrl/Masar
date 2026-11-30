@@ -8,18 +8,29 @@ body{overflow:hidden}
 .vbody::-webkit-scrollbar{width:6px}
 .vbody::-webkit-scrollbar-thumb{background:rgba(232,213,168,.22);border-radius:3px}
 .vbody::-webkit-scrollbar-track{background:transparent}
-#v-home .hd{flex:0 0 auto;height:144px}
-#v-home .hdc{bottom:14px}
+#v-home .hd{flex:0 0 auto;height:168px}
+#v-home .hdc{bottom:20px}
 #v-home h1{font-size:clamp(28px,8.5vw,34px)}
 #v-home .brand img{width:38px}
 #v-home .hdc p.vs{font-size:14px;margin-top:0}
-#v-home .goal{min-height:80px}
-#v-home .tiles{grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
-#v-home .tiles>.tl2{grid-column:auto;min-height:74px;padding:6px 6px}
-#v-home .say{margin:2px 0 0;font-size:13px}
+#v-home .goal{margin-top:14px;min-height:112px}
+#v-home .goal>img{filter:brightness(.45) saturate(.85)}
+#v-home .goal:before{background:linear-gradient(180deg,rgba(8,8,10,.45),rgba(8,8,10,.72))}
+#v-home .goal .gc{padding:18px;gap:14px}
+#v-home .tiles{grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+#v-home .tiles>.tl2{grid-column:auto;min-height:94px;padding:10px 6px;gap:5px}
+#v-home .say{margin:12px 0 0;font-size:13px}
 #v-home .g2{margin-top:4px}
-#v-home .qt{min-height:64px}
-#v-home .qt .qc{padding:12px 16px;font-size:15px}
+#v-home .qt{margin-top:14px;min-height:92px}
+#v-home .qt .qc{padding:14px 18px;font-size:15px;max-width:64%;margin-inline-start:auto;margin-inline-end:0}
+#v-home .qt .sbar{inset-inline-start:96px}
+#v-home .vbody{padding-bottom:calc(180px + env(safe-area-inset-bottom,0px))}
+#v-home .dlapk{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px}
+#v-home .dlapk h2{font-size:16px}
+#v-home .dlapk p{font-size:12px;opacity:.72;margin-top:4px;line-height:1.7}
+#v-home .dlapk a{flex:0 0 auto;text-decoration:none}
+#v-home .dlapk p.more{font-size:11px;opacity:.5;margin-top:3px}
+html.native #v-home .dlapk{display:none}
 #tl,#nl,#wk{overflow-y:auto;padding-bottom:12px;scrollbar-width:thin;scrollbar-color:rgba(232,213,168,.25) transparent}
 #tl::-webkit-scrollbar,#nl::-webkit-scrollbar,#wk::-webkit-scrollbar{width:5px}
 #tl::-webkit-scrollbar-thumb,#nl::-webkit-scrollbar-thumb,#wk::-webkit-scrollbar-thumb{background:rgba(232,213,168,.22);border-radius:3px}

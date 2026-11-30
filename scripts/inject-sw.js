@@ -10,7 +10,7 @@ var dist = 'dist', files = [];
   });
 })(dist);
 var rel = files.map(function (f) { return path.relative(dist, f).split(path.sep).join('/'); })
-  .filter(function (f) { return f !== 'sw.js'; }).sort();
+  .filter(function (f) { return f !== 'sw.js' && !/\.apk$/i.test(f); }).sort();
 var h = crypto.createHash('sha256');
 rel.forEach(function (f) { h.update(f); h.update(fs.readFileSync(path.join(dist, f))); });
 var ver = h.digest('hex').slice(0, 10);

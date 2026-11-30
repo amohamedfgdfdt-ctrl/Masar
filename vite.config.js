@@ -9,7 +9,7 @@ function copyStatic() {
     transformIndexHtml: { order: 'post', handler(html) { return html.replace(/(<link rel="manifest" href=")[^"]*(")/, '$1' + (process.env.VITE_BASE || '/Masar/') + 'manifest.json$2'); } },
     closeBundle() {
       fs.readdirSync('dist/assets').filter(function (f) { return /^manifest-.*\.json$/.test(f); }).forEach(function (f) { fs.unlinkSync('dist/assets/' + f); });
-      ['manifest.json', 'sw.js'].forEach(function (f) { fs.copyFileSync(f, 'dist/' + f); });
+      var webFiles = ['manifest.json', 'sw.js']; if ((process.env.VITE_BASE || '/Masar/') !== './') webFiles.push('masar-debug.apk'); webFiles.forEach(function (f) { if (fs.existsSync(f)) fs.copyFileSync(f, 'dist/' + f); });
       fs.cpSync('icons', 'dist/icons', { recursive: true });
     }
   };
