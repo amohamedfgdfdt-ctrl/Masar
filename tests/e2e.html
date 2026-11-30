@@ -7,7 +7,7 @@ const Q=new URLSearchParams(location.search), MODE=Q.get('mode')||'test';
 let fakeNow=Date.UTC(2026,10,30,10,0,0); window.__now=()=>fakeNow; window.__timers=[]; window.__blobs=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const localTime=(y,mo,d,h,mi,s)=>new Date(y,mo-1,d,h,mi,s||0).getTime();
-const SHIM=`<base href="/"><style>${MODE!=='test'?'*{transition:none!important}':''}${Q.get('static')?'*{animation:none!important}':''}#sp{display:none!important}.rv,.view.on{animation:none!important}</style><script>
+const SHIM=`<base href="/"><style>${MODE!=='test'?'*{transition:none!important}':''}${Q.get('static')?'*{animation:none!important}':''}#sp{display:none!important}.rv,.view.on{animation:none!important}</style><script type="importmap">{"imports":{"@capacitor/core":"${Q.get('native')?'/tests/cap-core-stub.js':'/node_modules/@capacitor/core/dist/index.js'}","@capacitor/local-notifications":"${Q.get('native')?'/tests/cap-ln-stub.js':'/node_modules/@capacitor/local-notifications/dist/esm/index.js'}"}}<\/script><script>
 (function(){${MODE==='offline'?"Object.defineProperty(navigator,'onLine',{get:function(){return false}});":''}window.MasarCore=parent.MasarCore;var RD=Date;function F(a,b,c,d,e,f,g){if(!(this instanceof F))return new RD(parent.__now()).toString();
  if(arguments.length===0)return new RD(parent.__now());if(arguments.length===1)return new RD(a);return new RD(a,b,c||1,d||0,e||0,f||0,g||0)}
  F.prototype=RD.prototype;F.now=function(){return parent.__now()};F.UTC=RD.UTC;F.parse=RD.parse;window.Date=F;

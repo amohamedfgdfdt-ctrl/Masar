@@ -1,7 +1,8 @@
 /* Entry point: wires modules together. */
 import * as MC from './core/index.js';
 import { S, $, ds, sv, ld, esc, I } from './store.js';
-import { PN, pd, getCal, prUp, chk, nst, initPrayers, tickCountdown } from './features/prayers.js';
+import { PN, pd, getCal, prUp, chk, nst, initPrayers, tickCountdown, dayTimes, dayInstants, coords } from './features/prayers.js';
+import { initNativeNotifications } from './services/native-notifications.js';
 import { find, tasks, stats, icon } from './features/tasks.js';
 import { notes } from './features/notes.js';
 import { stat, chain } from './features/statistics.js';
@@ -63,7 +64,7 @@ $('ge').onclick=function(){$('gi').focus()};
 
 $('sp').addEventListener('animationend',function(e){if(e.target===this)this.remove()});
 function am(t){var a=$('al');a.textContent='تذكير: '+t;a.classList.add('on');setTimeout(function(){a.classList.remove('on')},10000);a.onclick=function(){a.classList.remove('on')};try{if('Notification' in window&&Notification.permission==='granted')new Notification('مَسَار',{body:t})}catch(x){}}
-function rollDay(){if(!MC.dayChanged(S.today))return;S.today=ds(new Date());setDt();wkMat();getCal();render();hm();if($('v-adhkar').classList.contains('on'))dk();chk()}
+function rollDay(){if(!MC.dayChanged(S.today))return;S.today=ds(new Date());setDt();wkMat();getCal();render();hm();if($('v-adhkar').classList.contains('on'))dk();chk();if(S.hooks.dayRoll)S.hooks.dayRoll()}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)rollDay()});addEventListener('pageshow',rollDay);addEventListener('focus',rollDay);
 S.hooks.render=render;
 setInterval(function(){rollDay();chk()},20000);
@@ -71,3 +72,4 @@ setInterval(tickCountdown,1000);
 try{document.documentElement.style.setProperty('--hdr','url("'+document.querySelector('.hd .bg').src+'")')}catch(e){}
 initPrayers();
 wkMat();wkRender();getCal();nst();hm();render();chk();startupChecks();initSystem();
+initNativeNotifications(dayInstants, coords);

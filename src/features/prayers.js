@@ -1,9 +1,10 @@
 /* Prayers: times (Aladhan API -> local adhan-js -> approximate), city, adjustments, countdown, notifications. */
 import * as MC from '../core/index.js';
 import { S, $, ld, sv, bn, pad } from '../store.js';
-import { calcDay } from '../services/prayer-calculator.js';
+import { calcDay, calcDayInstants } from '../services/prayer-calculator.js';
 import { fetchMonth } from '../services/prayer-api.js';
 import { isOnline } from '../services/network.js';
+import { isNative, npnOn, npnPer, npnSound, setNpn, setNpnPer, setNpnSound, permStatus, requestPerms, syncSchedule, cancelAll, testNotification, ensureChannels } from '../services/native-notifications.js';
 
 export var PN = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
 var PS = [[50, 13], [85, 39], [71, 80], [29, 80], [15, 39]];
@@ -39,6 +40,20 @@ export function computeToday() {
   else { S.TM = applyAdj(ld('ptm', S.TM)); S.TMSRC = 'approx'; }
   sv('ptm', S.TM);
 }
+/* Adjusted five prayer times for any date (used by native notification scheduling). */
+export function dayTimes(date) {
+  var c = coords(), a = apiDay(date, c), l = a || calcDay(c.lat, c.lon, date);
+  return l ? applyAdj(l) : null;
+}
+/* Absolute instants (Date) of the five prayers for the Cairo calendar date of `date`,
+   with user minute adjustments applied. Used by native scheduling so alarms fire at the
+   true prayer epoch regardless of the device timezone. */
+export function dayInstants(date) {
+  var c = coords(), l = calcDayInstants(c.lat, c.lon, date);
+  if (!l) return null;
+  return l.map(function (t, i) { var m = S.PADJ && S.PADJ[KEYS[i]]; return m ? new Date(t.getTime() + m * 60000) : t; });
+}
+function resyncNative() { if (isNative() && npnOn()) syncSchedule(dayInstants, coords); }
 function tomorrowFajr() {
   var c = coords(), t = MC.tomorrowOf(new Date()), a = apiDay(t, c), l = a || calcDay(c.lat, c.lon, t);
   return l ? adj(l[0], 0) : null;
@@ -125,11 +140,11 @@ export function chk() {
   prUp();
 }
 /* ---- location + adjustments actions ---- */
-export function setCity(id) { S.CITY = id || ''; sv('city', S.CITY); getCal(true); renderSettings(); }
+export function setCity(id) { S.CITY = id || ''; sv('city', S.CITY); getCal(true); renderSettings(); resyncNative(); }
 export function setAdj(key, v) {
   v = Math.max(-60, Math.min(60, Math.round(+v) || 0));
   if (v) S.PADJ[key] = v; else delete S.PADJ[key];
-  sv('padj', S.PADJ); computeToday(); prUp(); renderSettings();
+  sv('padj', S.PADJ); computeToday(); prUp(); renderSettings(); resyncNative();
 }
 export function askLoc() {
   if (!navigator.geolocation) { bn('المتصفح لا يدعم تحديد الموقع'); return; }
@@ -154,6 +169,50 @@ export function renderSettings() {
     '<label class="plb">تعديل المواقيت بالدقائق</label>' + rows;
   $('pcity').onchange = function () { setCity(this.value); };
   $('pgps').onclick = askLoc;
+  if (isNative()) renderNativeNotif(box);
+}
+/* ---- native Android notification settings (APK only; hidden on web/PWA) ---- */
+function renderNativeNotif(box) {
+  var per = npnPer(), g = npnOn();
+  var prows = PN.map(function (n, i) {
+    var k = KEYS[i], on = per[k];
+    return '<div class="padj"><span>' + n + '</span><button class="add tgl' + (on ? ' on-gold' : '') + '" data-np="' + k + '">' + (on ? 'مفعّل' : 'مطفي') + '</button></div>';
+  }).join('');
+  var snd = npnSound();
+  box.innerHTML += '<label class="plb" style="margin-top:14px">إشعارات الصلاة (أندرويد)</label>' +
+    '<div class="padj"><span>تفعيل الإشعارات</span><button class="add tgl' + (g ? ' on-gold' : '') + '" id="npn-g">' + (g ? 'مفعّل' : 'مطفي') + '</button></div>' +
+    prows +
+    '<label class="plb">صوت التنبيه</label><select id="npn-snd" class="pin">' +
+    '<option value="default"' + (snd === 'default' ? ' selected' : '') + '>صوت النظام الافتراضي</option>' +
+    '<option value="silent"' + (snd === 'silent' ? ' selected' : '') + '>صامت مع اهتزاز</option></select>' +
+    '<button class="add" id="npn-test" style="margin-top:8px">تجربة إشعار بعد 10 ثواني</button>' +
+    '<p class="pnote" id="npn-status"></p>' +
+    '<p class="pnote">الإشعارات بتتجدول من نظام أندرويد نفسه، فبتوصل حتى لو التطبيق مقفول أو الشاشة مقفولة، وبترجع تتجدول بعد إعادة تشغيل الموبايل. لو قفلت التطبيق إجباري من إعدادات النظام، الإشعارات بتقف لحد ما تفتحه تاني. لو موبايلك بيقيّد التطبيقات في الخلفية (بطارية)، فعّل "بدون قيود" لمَسَار من إعدادات البطارية.</p>';
+  var st = $('npn-status');
+  permStatus().then(function (p) {
+    if (!st) return;
+    var t = p.display === 'granted' ? 'إذن الإشعارات: مسموح' : p.display === 'denied' ? 'إذن الإشعارات: مرفوض — فعّله من إعدادات النظام > التطبيقات > مَسَار > الإشعارات' : 'إذن الإشعارات: لم يُطلب بعد';
+    t += ' · التنبيه الدقيق: ' + (p.exact === 'granted' ? 'مسموح' : p.exact === 'denied' ? 'غير مسموح (ممكن يتأخر دقائق)' : 'غير متاح');
+    st.textContent = t;
+  });
+  $('npn-g').onclick = function () {
+    if (npnOn()) { setNpn(false); cancelAll(coords); bn('تم إيقاف إشعارات الصلاة'); renderSettings(); return; }
+    requestPerms().then(function (p) {
+      if (p.display === 'granted') { setNpn(true); ensureChannels().then(function () { syncSchedule(dayInstants, coords); }); bn('تم تفعيل إشعارات الصلاة'); }
+      else bn('الإذن مرفوض. فعّل الإشعارات من إعدادات النظام > التطبيقات > مَسَار');
+      renderSettings();
+    });
+  };
+  $('npn-snd').onchange = function () { setNpnSound(this.value); ensureChannels().then(function () { resyncNative(); }); bn('تم تغيير صوت التنبيه'); };
+  $('npn-test').onclick = function () {
+    if (!npnOn()) { bn('فعّل إشعارات الصلاة الأول'); return; }
+    testNotification().then(function (ok) { bn(ok ? 'هيوصلك إشعار تجربة بعد 10 ثواني' : 'تعذّر جدولة إشعار التجربة'); });
+  };
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-np]'); if (!b) return;
+    var k = b.dataset.np, on = !npnPer()[k];
+    setNpnPer(k, on); resyncNative(); renderSettings();
+  });
 }
 export function initPrayers() {
   buildOrbit(); computeToday(); renderSettings();

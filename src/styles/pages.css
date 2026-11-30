@@ -28,3 +28,5 @@ body:has(#v-prayers.on) .fabw,body:has(#v-adhkar.on) .fabw,body:has(#v-stats.on)
 #tl{max-height:calc(100dvh - 424px)}
 #nl{max-height:calc(100dvh - 404px)}
 #wk{max-height:calc(100dvh - 484px)}
+.add.on-gold{color:var(--gold);border-color:rgba(232,213,168,.55)}
+.padj .add.tgl{flex:0 0 auto;width:auto;min-width:74px;padding:6px 14px}

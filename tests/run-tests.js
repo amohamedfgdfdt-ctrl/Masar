@@ -418,5 +418,86 @@ test('P2 format-2 backup (10 keys, no city/padj) still imports and leaves city/p
   assert.ok(JSON.parse(st.getItem('dv_tasks')).length > 0);
 });
 
+/* ---- Android native notification scheduling (pure logic) ---- */
+const NS = await import('../src/services/notif-schedule.js');
+const CAIRO_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+function cairoOffsetMs(utcMs) {
+  const p = CAIRO_FMT.formatToParts(new Date(utcMs)), o = {};
+  for (const x of p) if (x.type !== 'literal') o[x.type] = +x.value;
+  return Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute, o.second) - utcMs;
+}
+function cairoInstant(y, m, d, hh, mm) {
+  const guess = Date.UTC(y, m - 1, d, hh, mm);
+  return new Date(guess - cairoOffsetMs(guess));
+}
+const FIVE_HM = [[5, 0], [12, 30], [15, 45], [18, 5], [19, 30]];
+function timesFixed(date) {
+  const c = NS.cairoParts(date);
+  return FIVE_HM.map(([h, m]) => cairoInstant(c.year, c.month, c.day, h, m));
+}
+test('NS buildSchedule schedules 5 prayers x 30 days, past times skipped', () => {
+  const now = new Date(Date.UTC(2026, 5, 15, 8, 0, 0)); // 11:00 Cairo
+  const w = NS.buildSchedule({ now: now, days: 30, timesFor: timesFixed, enabled: {}, globalEnabled: true });
+  assert.strictEqual(w.length, 30 * 5 - 1, 'Fajr today already passed');
+  w.forEach(n => assert.ok(n.at.getTime() > now.getTime()));
+  const ids = w.map(n => n.id); assert.strictEqual(new Set(ids).size, ids.length, 'ids unique');
+});
+test('NS global off schedules nothing', () => {
+  const w = NS.buildSchedule({ now: new Date(Date.UTC(2026, 5, 15, 8, 0, 0)), days: 7, timesFor: timesFixed, enabled: {}, globalEnabled: false });
+  assert.strictEqual(w.length, 0);
+});
+test('NS per-prayer disable respected', () => {
+  const w = NS.buildSchedule({ now: new Date(Date.UTC(2026, 5, 15, 8, 0, 0)), days: 7, timesFor: timesFixed, enabled: { Asr: false }, globalEnabled: true });
+  assert.ok(!w.some(n => n.prayer === 'Asr'));
+  assert.ok(w.some(n => n.prayer === 'Fajr'));
+});
+test('NS midnight transition: after Isha only tomorrow onward', () => {
+  const now = new Date(Date.UTC(2026, 5, 15, 20, 55, 0)); // 23:55 Cairo
+  const w = NS.buildSchedule({ now: now, days: 7, timesFor: timesFixed, enabled: {}, globalEnabled: true });
+  assert.strictEqual(w.length, 6 * 5);
+  assert.ok(w[0].at.getUTCDate() === 16, 'first entry is tomorrow Fajr');
+});
+test('NS Arabic title/body carry prayer name and Cairo 12h time', () => {
+  const w = NS.buildSchedule({ now: new Date(Date.UTC(2026, 5, 15, 8, 0, 0)), days: 1, timesFor: timesFixed, enabled: {}, globalEnabled: true });
+  assert.strictEqual(w[0].title, 'حان الآن وقت صلاة الظهر');
+  assert.ok(w[0].body.indexOf('12:30 م') > -1);
+});
+test('NS alarms fire at the TRUE instant, not a device-clock mapping', () => {
+  // Cairo Dhuhr 12:30 in June (UTC+3) must be 09:30 UTC exactly, whatever the device tz.
+  const w = NS.buildSchedule({ now: new Date(Date.UTC(2026, 5, 15, 8, 0, 0)), days: 1, timesFor: timesFixed, enabled: {}, globalEnabled: true });
+  const dhuhr = w[0].at;
+  assert.strictEqual(dhuhr.getTime(), Date.UTC(2026, 5, 15, 9, 30, 0), 'true epoch of Cairo 12:30');
+});
+test('NS ids are Cairo-date stable across device timezones', () => {
+  // Same Cairo prayer instant must map to the same notification id regardless of tz view.
+  const d1 = cairoInstant(2026, 6, 15, 8, 0), d2 = cairoInstant(2026, 6, 15, 22, 0);
+  assert.strictEqual(NS.notifId(d1, 0), NS.notifId(d2, 0));
+  assert.strictEqual(NS.dayEpoch(new Date(Date.UTC(2026, 5, 15, 22, 30, 0))), NS.dayEpoch(new Date(Date.UTC(2026, 5, 16, 1, 0, 0))), 'same Cairo date across UTC midnight');
+});
+test('NS adjustments shift scheduled instant (timesFor output honored)', () => {
+  const w = NS.buildSchedule({ now: new Date(Date.UTC(2026, 5, 15, 1, 0, 0)), days: 1, timesFor: function (date) {
+    const c = NS.cairoParts(date); const r = timesFixed(date);
+    r[0] = cairoInstant(c.year, c.month, c.day, 5, 7); return r;
+  }, enabled: {}, globalEnabled: true });
+  assert.ok(w[0].body.indexOf('5:07 ص') > -1);
+});
+test('NS diffSchedule cancels stale ids, keeps wanted, leaves foreign ids', () => {
+  const now = new Date(Date.UTC(2026, 5, 15, 8, 0, 0));
+  const w = NS.buildSchedule({ now: now, days: 1, timesFor: timesFixed, enabled: {}, globalEnabled: true });
+  const staleId = w[0].id + 100000;
+  const d = NS.diffSchedule([staleId, 7000000].concat(w.map(n => n.id)), w);
+  assert.deepStrictEqual(d.cancel, [staleId], 'only stale managed id cancelled');
+});
+test('NS no repeating fallback: schedule is exact one-shots only, 30-day horizon covers month rollover', () => {
+  const now = new Date(Date.UTC(2026, 5, 28, 20, 0, 0)); // 23:00 Cairo June 28
+  const w = NS.buildSchedule({ now: now, days: 30, timesFor: timesFixed, enabled: {}, globalEnabled: true });
+  assert.strictEqual(w.length, 29 * 5, 'today fully past, 29 remaining days');
+  assert.ok(w.some(n => { const c = NS.cairoParts(n.at); return c.month === 7 && c.day === 27; }), 'reaches July 27 Cairo');
+  assert.ok(!w.some(n => n.repeat));
+  const staleId = w[0].id + 100000;
+  const d = NS.diffSchedule([staleId, 2000003, 7000000], w);
+  assert.deepStrictEqual(d.cancel, [staleId], 'stale managed id cancelled, out-of-range ids untouched');
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) { console.log('Failed: ' + failures.join('; ')); process.exit(1); }
