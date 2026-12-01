@@ -1,5 +1,6 @@
 /* PWA system UI: service worker registration, update notice (user-approved), install guidance, offline badge. */
 import { $, bn } from '../store.js';
+import { isNative } from '../services/native-notifications.js';
 import { isOnline, onNetworkChange } from '../services/network.js';
 import { setStatus } from '../features/prayers.js';
 
@@ -32,12 +33,20 @@ export function registerSW() {
 function standalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
 export function installUI() {
   var box = $('inst'); if (!box) return;
-  if (standalone()) { box.style.display = 'none'; return; }
-  var ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua);
+  if (standalone() || isNative()) { box.style.display = 'none'; return; } // native APK has its own notifications, no install prompt
+  var ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua), android = /android/i.test(ua);
+  var btn = $('instbtn');
+  if (android) {
+    $('insttxt').textContent = 'تطبيق مَسَار لأندرويد — نزّله وثبّته على موبايلك.';
+    btn.textContent = 'تنزيل التطبيق';
+    btn.style.display = '';
+    btn.onclick = function () { window.location.href = './masar-debug.apk'; };
+    return;
+  }
   var txt = ios ? 'على الآيفون: افتح الموقع في Safari، اضغط زر المشاركة، ثم "إضافة إلى الشاشة الرئيسية".'
     : 'على أندرويد (كروم): اضغط قائمة النقاط الثلاث، ثم "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".';
   $('insttxt').textContent = txt;
-  var btn = $('instbtn'); btn.style.display = 'none';
+  btn.style.display = 'none';
   addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; btn.style.display = ''; });
   btn.onclick = function () { if (!deferred) return; deferred.prompt(); deferred.userChoice.then(function () { deferred = null; btn.style.display = 'none'; }); };
   addEventListener('appinstalled', function () { box.style.display = 'none'; bn('تم تثبيت مَسَار'); });

@@ -126,11 +126,36 @@ export function tickCountdown() {
 }
 /* ---- notifications (unchanged behaviour) ---- */
 export function nOn() { var v = ld('nen', null); return 'Notification' in window && Notification.permission === 'granted' && (v === null || v); }
-export function nst() { var g = nOn(); $('nb').textContent = g ? 'تنبيه الصلاة مفعّل · اضغط للإلغاء' : 'تفعيل تنبيه الصلاة'; $('nb').style.color = g ? 'var(--gold)' : ''; }
+/* Prayer notifications are a native-app feature only: the web/PWA build hides the
+   toggle entirely instead of offering browser notifications. */
+export function nst() { if (!isNative()) { $('nb').style.display = 'none'; return; } var g = npnOn(); $('nb').textContent = g ? 'تنبيه الصلاة مفعّل · اضغط للإلغاء' : 'تفعيل تنبيه الصلاة'; $('nb').style.color = g ? 'var(--gold)' : ''; }
+/* Decide what the main prayer-notification button does. Native app always uses the
+   native Android path (the WebView has no browser Notification API); web keeps the browser flow. */
+export function notifyAction(o) {
+  if (o.native) return o.nativeOn ? 'native-disable' : 'native-enable';
+  if (o.webOn) return 'web-disable';
+  if (!o.webSupported) return 'unsupported';
+  if (o.webDenied) return 'web-denied';
+  return 'web-enable';
+}
 export function notifyBtn() {
-  if (nOn()) { sv('nen', false); nst(); bn('تم إلغاء تنبيهات الصلاة'); return; }
-  if (!('Notification' in window)) { bn('هذا المتصفح لا يدعم الإشعارات'); return; }
-  if (Notification.permission === 'denied') { bn('الإشعارات محظورة. اضغط على أيقونة القفل بجانب الرابط، ثم الإشعارات، ثم السماح'); return; }
+  var a = notifyAction({
+    native: isNative(), nativeOn: npnOn(), webOn: nOn(),
+    webSupported: 'Notification' in window,
+    webDenied: 'Notification' in window && Notification.permission === 'denied'
+  });
+  if (a === 'native-disable') { setNpn(false); cancelAll(coords); nst(); bn('تم إيقاف إشعارات الصلاة'); renderSettings(); return; }
+  if (a === 'native-enable') {
+    requestPerms().then(function (p) {
+      if (p.display === 'granted') { setNpn(true); ensureChannels().then(function () { syncSchedule(dayInstants, coords); }); bn('تم تفعيل إشعارات الصلاة'); }
+      else bn('الإذن مرفوض. فعّل الإشعارات من إعدادات النظام > التطبيقات > مَسَار');
+      nst(); renderSettings();
+    });
+    return;
+  }
+  if (a === 'web-disable') { sv('nen', false); nst(); bn('تم إلغاء تنبيهات الصلاة'); return; }
+  if (a === 'unsupported') { bn('هذا المتصفح لا يدعم الإشعارات'); return; }
+  if (a === 'web-denied') { bn('الإشعارات محظورة. اضغط على أيقونة القفل بجانب الرابط، ثم الإشعارات، ثم السماح'); return; }
   Notification.requestPermission().then(function () { if (Notification.permission === 'granted') { sv('nen', true); bn('تم تفعيل تنبيهات الصلاة'); } nst(); });
 }
 export function notify(t, b) { bn(t); try { if (!('Notification' in window) || Notification.permission !== 'granted') return; if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) { navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.showNotification(t, { body: b, tag: 'prayer' }); else try { new Notification(t, { body: b }); } catch (e) {} }); } else new Notification(t, { body: b }); } catch (e) {} }
@@ -184,6 +209,7 @@ function renderNativeNotif(box) {
     prows +
     '<label class="plb">صوت التنبيه</label><select id="npn-snd" class="pin">' +
     '<option value="default"' + (snd === 'default' ? ' selected' : '') + '>صوت النظام الافتراضي</option>' +
+    '<option value="takbir"' + (snd === 'takbir' ? ' selected' : '') + '>تكبير</option>' +
     '<option value="silent"' + (snd === 'silent' ? ' selected' : '') + '>صامت مع اهتزاز</option></select>' +
     '<button class="add" id="npn-test" style="margin-top:8px">تجربة إشعار بعد 10 ثواني</button>' +
     '<p class="pnote" id="npn-status"></p>' +

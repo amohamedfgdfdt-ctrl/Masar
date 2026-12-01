@@ -499,5 +499,81 @@ test('NS no repeating fallback: schedule is exact one-shots only, 30-day horizon
   assert.deepStrictEqual(d.cancel, [staleId], 'stale managed id cancelled, out-of-range ids untouched');
 });
 
+
+/* --- Regression: main prayer-notification button must route to the native Android
+       path inside the app (where no browser Notification API exists), and keep the
+       browser path on the web. Covers the "هذا المتصفح لا يدعم الإشعارات" bug. --- */
+await (async function () {
+  const els = {};
+  const mkEl = () => ({ textContent: '', innerHTML: '', value: '', style: {}, open: false, dataset: {},
+    classList: { add() {}, remove() {}, toggle() {} },
+    addEventListener() {}, removeEventListener() {}, appendChild() {},
+    querySelector() { return mkEl(); }, closest() { return null; } });
+  const mem = new Map();
+  globalThis.window = globalThis;
+  globalThis.localStorage = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
+  globalThis.document = { getElementById: id => els[id] || (els[id] = mkEl()), addEventListener() {}, createElement: () => mkEl(), hidden: false };
+  globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
+  const NN = await import('../src/services/native-notifications.js');
+  const PR = await import('../src/features/prayers.js');
+  const ST = await import('../src/store.js');
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  const atest = async (name, fn) => { try { await fn(); pass++; console.log('  PASS  ' + name); } catch (e) { fail++; failures.push(name); console.log('  FAIL  ' + name + '\n        ' + (e && e.message)); } };
+  const settle = async () => { for (let i = 0; i < 50 && !(els.al && els.al.textContent); i++) await tick(); };
+
+  test('notifyAction: native app without browser Notification routes to native-enable (regression)', () => {
+    assert.strictEqual(PR.notifyAction({ native: true, nativeOn: false, webOn: false, webSupported: false, webDenied: false }), 'native-enable');
+  });
+  test('notifyAction: native enabled routes to native-disable; web routes unchanged', () => {
+    assert.strictEqual(PR.notifyAction({ native: true, nativeOn: true, webOn: false, webSupported: false, webDenied: false }), 'native-disable');
+    assert.strictEqual(PR.notifyAction({ native: false, nativeOn: false, webOn: true, webSupported: true, webDenied: false }), 'web-disable');
+    assert.strictEqual(PR.notifyAction({ native: false, nativeOn: false, webOn: false, webSupported: false, webDenied: false }), 'unsupported');
+    assert.strictEqual(PR.notifyAction({ native: false, nativeOn: false, webOn: false, webSupported: true, webDenied: true }), 'web-denied');
+    assert.strictEqual(PR.notifyAction({ native: false, nativeOn: false, webOn: false, webSupported: true, webDenied: false }), 'web-enable');
+  });
+  await atest('native + no browser Notification: main button never claims browser unsupported, denied permission enables nothing', async () => {
+    NN.setNativeOverride(true);
+    delete globalThis.Notification;
+    PR.notifyBtn();
+    await settle();
+    assert.notStrictEqual(els.al.textContent, 'هذا المتصفح لا يدعم الإشعارات', 'bug message must not appear on native');
+    assert.strictEqual(els.al.textContent, 'الإذن مرفوض. فعّل الإشعارات من إعدادات النظام > التطبيقات > مَسَار', 'native denied message must actually appear (proves the permission chain settled, not hung)');
+    assert.strictEqual(NN.npnOn(), false, 'denied permission must not enable native notifications');
+    assert.strictEqual(els.nb.textContent, 'تفعيل تنبيه الصلاة', 'button stays in enable state');
+  });
+  await atest('native disable cancels native schedule and updates the button', async () => {
+    NN.setNativeOverride(true);
+    NN.setNpn(true);
+    els.al.textContent = '';
+    PR.notifyBtn();
+    await settle();
+    assert.strictEqual(NN.npnOn(), false, 'native toggle turned off');
+    assert.strictEqual(els.al.textContent, 'تم إيقاف إشعارات الصلاة');
+    assert.strictEqual(els.nb.textContent, 'تفعيل تنبيه الصلاة');
+  });
+  test('takbir sound option is stored and selectable, silent/default unchanged', () => {
+    NN.setNpnSound('takbir');
+    assert.strictEqual(NN.npnSound(), 'takbir', 'takbir must be a valid stored sound choice');
+    NN.setNpnSound('silent');
+    assert.strictEqual(NN.npnSound(), 'silent');
+    NN.setNpnSound('default');
+    assert.strictEqual(NN.npnSound(), 'default');
+  });
+  await atest('web path: notify button hidden, no web notification flow', async () => {
+    NN.setNativeOverride(false);
+    delete globalThis.Notification;
+    els.nb.style.display = 'block';
+    els.al.textContent = '';
+    PR.nst();
+    assert.strictEqual(els.nb.style.display, 'none');
+    PR.notifyBtn();
+    await settle();
+    assert.strictEqual(els.nb.style.display, 'none');
+    delete globalThis.Notification;
+    els.nb.style.display = '';
+  });
+  NN.setNativeOverride(null);
+})();
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) { console.log('Failed: ' + failures.join('; ')); process.exit(1); }

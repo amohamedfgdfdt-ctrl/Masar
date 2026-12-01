@@ -9,10 +9,16 @@ import { Capacitor } from '@capacitor/core';
 import { S, sv, ld, bn } from '../store.js';
 import { PNAMES, PKEYS, DAYS_AHEAD, buildSchedule, diffSchedule } from './notif-schedule.js';
 
+var nativeOverride = null;
+export function setNativeOverride(v) { nativeOverride = v; } // test seam only; production never calls this
 export function isNative() {
+  if (nativeOverride !== null) return nativeOverride;
   try { return !!(Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch (e) { return false; }
 }
-function LN() { return import('@capacitor/local-notifications').then(function (m) { return m.LocalNotifications; }); }
+/* The Capacitor plugin proxy is thenable-shaped: resolving a promise with it makes the
+   promise machinery call proxy.then(), which is a plugin-method wrapper that never settles.
+   Always wrap it in a plain object so plugin calls reach real method promises instead. */
+function LN() { return import('@capacitor/local-notifications').then(function (m) { return { p: m.LocalNotifications }; }); }
 
 /* settings (stored keys survive app updates, like every other MASAR setting) */
 export function npnOn() { return !!ld('npn', false); }                     // global toggle
@@ -20,24 +26,30 @@ export function npnPer() { var p = ld('npnp', {}), o = {}; PKEYS.forEach(functio
 export function npnSound() { return ld('npsnd', 'default'); }              // 'default' | 'silent'
 export function setNpn(on) { sv('npn', !!on); }
 export function setNpnPer(k, v) { var p = ld('npnp', {}); p[k] = !!v; sv('npnp', p); }
-export function setNpnSound(v) { sv('npsnd', v === 'silent' ? 'silent' : 'default'); }
+export function setNpnSound(v) { sv('npsnd', (v === 'silent' || v === 'takbir') ? v : 'default'); }
 
-var CH = { default: 'prayers-default', silent: 'prayers-silent' };
-function channelId() { return npnSound() === 'silent' ? CH.silent : CH.default; }
+/* 'prayers-takbir-alarm-v4' is versioned: channel sound attributes lock at creation, so the
+   alarm-usage channel gets a fresh id instead of overwriting any earlier channel. */
+var CH = { default: 'prayers-default', silent: 'prayers-silent', takbir: 'prayers-takbir-alarm-v4' };
+function channelId() { var s = npnSound(); return s === 'takbir' ? CH.takbir : (s === 'silent' ? CH.silent : CH.default); }
 
 var CH_DEFAULT = { id: CH.default, name: 'تنبيهات الصلاة', description: 'إشعارات مواقيت الصلاة بصوت التنبيه الافتراضي', importance: 5, visibility: 1, vibration: true };
 var CH_SILENT = { id: CH.silent, name: 'تنبيهات الصلاة (صامت)', description: 'إشعارات مواقيت الصلاة باهتزاز فقط بدون صوت', importance: 3, visibility: 1, vibration: true, sound: null };
+/* Takbir channel: plays the bundled res/raw/takbir clip through the notification stream
+   (ringer volume; honors silent/DND unless the user exempts the app in system settings).
+   Channel sound is fixed at creation, so it gets its own channel id. */
+var CH_TAKBIR = { id: CH.takbir, name: 'تنبيهات الصلاة (تكبير)', description: 'إشعارات مواقيت الصلاة بصوت التكبير', importance: 5, visibility: 1, vibration: true, sound: 'takbir' };
 
 export function ensureChannels() {
   if (!isNative()) return Promise.resolve(false);
-  return LN().then(function (L) {
-    return L.createChannel(CH_DEFAULT).then(function () { return L.createChannel(CH_SILENT); }).then(function () { return true; });
+  return LN().then(function (c) { var L = c.p;
+    return L.createChannel(CH_DEFAULT).then(function () { return L.createChannel(CH_SILENT); }).then(function () { return L.createChannel(CH_TAKBIR); }).then(function () { return true; }).catch(function () { return true; });
   }).catch(function () { return false; });
 }
 
 export function permStatus() {
   if (!isNative()) return Promise.resolve({ display: 'unavailable', exact: 'unavailable' });
-  return LN().then(function (L) {
+  return LN().then(function (c) { var L = c.p;
     return L.checkPermissions().then(function (p) {
       var exact = Promise.resolve({ exact_alarm: 'unavailable' });
       if (L.checkExactNotificationSetting) exact = L.checkExactNotificationSetting().catch(function () { return { exact_alarm: 'unavailable' }; });
@@ -48,7 +60,7 @@ export function permStatus() {
 
 export function requestPerms() {
   if (!isNative()) return Promise.resolve({ display: 'denied' });
-  return LN().then(function (L) {
+  return LN().then(function (c) { var L = c.p;
     return L.requestPermissions().then(function (p) {
       if (p.display === 'granted' && L.checkExactNotificationSetting && L.changeExactNotificationSetting) {
         return L.checkExactNotificationSetting().then(function (x) {
@@ -81,7 +93,7 @@ function mirrorSettings(coordsFn) {
 export function syncSchedule(timesFor, coordsFn) {
   if (!isNative() || !npnOn()) return Promise.resolve({ ok: false, reason: 'off' });
   mirrorSettings(coordsFn);
-  return LN().then(function (L) {
+  return LN().then(function (c) { var L = c.p;
     return ensureChannels().then(function () {
       return L.getPending().then(function (pend) {
         var wanted = buildSchedule({
@@ -109,7 +121,7 @@ export function syncSchedule(timesFor, coordsFn) {
 export function cancelAll(coordsFn) {
   if (!isNative()) return Promise.resolve();
   mirrorSettings(coordsFn); // persist enabled=false so the native receiver stays off too
-  return LN().then(function (L) {
+  return LN().then(function (c) { var L = c.p;
     return L.getPending().then(function (pend) {
       var ours = (pend.notifications || []).filter(function (n) { return n.id >= 1 && n.id < 1000010; });
       if (ours.length) return L.cancel({ notifications: ours.map(function (n) { return { id: n.id }; }) });
@@ -120,7 +132,7 @@ export function cancelAll(coordsFn) {
 /* One-shot self test: fires ~10s after the user taps "test". */
 export function testNotification() {
   if (!isNative()) return Promise.resolve(false);
-  return LN().then(function (L) {
+  return LN().then(function (c) { var L = c.p;
     return ensureChannels().then(function () {
       return L.schedule({ notifications: [{
         id: 999999, title: 'تجربة إشعارات مَسَار',
