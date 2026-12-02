@@ -4,3 +4,7 @@ export * from './storage.js';
 export * from './backup.js';
 export * from './dates.js';
 export * from './cities.js';
+export * as DU from './dateutil.js';
+export * as RC from './recur.js';
+export * as HB from './habits.js';
+export * as GL from './goals.js';

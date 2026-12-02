@@ -21,7 +21,7 @@ $('bke').onclick=function(){
   try{var b=MC.buildBackup(S.ST),blob=new Blob([JSON.stringify(b,null,1)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=u;a.download='masar-backup-'+ds(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);
     S.LASTX=new Date().toISOString();sv('last_export',S.LASTX);bkUI();var vv=MC.validateBackup(JSON.parse(JSON.stringify(b)));
-    bn(vv.ok?'تم تصدير النسخة الاحتياطية: '+b.data.tasks.length+' مهمة و '+b.data.notes.length+' ملاحظة. احتفظ بالملف في مكان آمن.':'تم تصدير الملف، لكن في جزء من بياناتك مش سليم وممكن الاستعادة منه تترفض. صدّر تاني بعد ما تراجع بياناتك.')}
+    bn(vv.ok?'تم تصدير النسخة الاحتياطية: '+b.data.tasks.length+' مهمة و '+b.data.notes.length+' ملاحظة و '+b.data.habits.length+' عادة و '+b.data.goals.length+' هدف. احتفظ بالملف في مكان آمن.':'تم تصدير الملف، لكن في جزء من بياناتك مش سليم وممكن الاستعادة منه تترفض. صدّر تاني بعد ما تراجع بياناتك.')}
   catch(e){bn('فشل التصدير. حاول تاني.')}};
 $('bki').onclick=function(){$('bkf').value='';$('bkf').click()};
 $('bkf').onchange=function(){var f=this.files&&this.files[0];if(!f)return;
@@ -30,7 +30,7 @@ $('bkf').onchange=function(){var f=this.files&&this.files[0];if(!f)return;
   fr.onload=function(){var text=String(fr.result),v=MC.validateBackupText(text);
     if(!v.ok){restoreErr(v.errors);return}
     var m=v.summary;
-    showSheet('استعادة نسخة احتياطية','<div class="rs"><div><span>المهام</span><b>'+m.tasks+'</b></div><div><span>الملاحظات</span><b>'+m.notes+'</b></div><div><span>أيام الصلاة المسجلة</span><b>'+m.prayerDays+'</b></div><div><span>تاريخ النسخة</span><b>'+(m.exportedAt?fdate(m.exportedAt):'غير معروف')+'</b></div></div>'+(v.legacy?'<p class="rs-n">دي نسخة من الإصدار القديم. الأقسام اللي مش فيها ('+esc(v.missing.map(function(x){return MC.LABELS[x]||x}).join('، '))+') هتبقى فاضية بعد الاستعادة.</p>':'')+'<p class="rs-n">الاستعادة بتستبدل <b>كل</b> بياناتك الحالية بالنسخة دي، ومفيش حاجة قديمة هتتخلط معاها. هنحفظ نسخة من بياناتك الحالية الأول، وتقدر تتراجع مرة واحدة بعدها.</p><button class="btn" id="bkc" style="width:100%;margin-top:12px">استعادة</button>');
+    showSheet('استعادة نسخة احتياطية','<div class="rs"><div><span>المهام</span><b>'+m.tasks+'</b></div><div><span>الملاحظات</span><b>'+m.notes+'</b></div><div><span>العادات</span><b>'+m.habits+'</b></div><div><span>الأهداف</span><b>'+m.goals+'</b></div><div><span>مهام متكررة</span><b>'+m.recurring+'</b></div><div><span>أيام الصلاة المسجلة</span><b>'+m.prayerDays+'</b></div><div><span>تاريخ النسخة</span><b>'+(m.exportedAt?fdate(m.exportedAt):'غير معروف')+'</b></div></div>'+(v.legacy?'<p class="rs-n">دي نسخة من الإصدار القديم. الأقسام اللي مش فيها ('+esc(v.missing.map(function(x){return MC.LABELS[x]||x}).join('، '))+') هتبقى فاضية بعد الاستعادة.</p>':'')+'<p class="rs-n">الاستعادة بتستبدل <b>كل</b> بياناتك الحالية بالنسخة دي، ومفيش حاجة قديمة هتتخلط معاها. هنحفظ نسخة من بياناتك الحالية الأول، وتقدر تتراجع مرة واحدة بعدها.</p><button class="btn" id="bkc" style="width:100%;margin-top:12px">استعادة</button>');
     $('bkc').onclick=function(){var r=MC.importBackup(S.ST,text);
       if(!r.ok){restoreErr(r.errors);return}
       closeSheet();bn('تمت الاستعادة بنجاح. بيعيد تحميل التطبيق...');setTimeout(function(){location.reload()},1300)}};

@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="./src/styles/pwa.css">
 <link rel="stylesheet" href="./src/styles/motion.css">
 <link rel="stylesheet" href="./src/styles/pages.css">
+<link rel="stylesheet" href="./src/styles/phase3.css">
 <link rel="stylesheet" href="./src/styles/desktop.css">
 <script>try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add("native")}catch(e){}</script>
 </head>
@@ -54,11 +55,14 @@
   <section class="tiles rv" style="--i:1">
     <button class="tl2" data-go="prayers"><i class="t-g"><svg class="i"><use href="#i-mosque"/></svg></i><b>الصلوات</b><small id="t-p"></small></button>
     <button class="tl2" data-go="tasks"><i class="t-p"><svg class="i"><use href="#i-cal"/></svg></i><b>المهام</b><small id="t-t"></small></button>
+    <button class="tl2" data-go="habits"><i class="t-g"><svg class="i"><use href="#i-check"/></svg></i><b>العادات</b><small id="t-h"></small></button>
+    <button class="tl2" data-go="goals"><i class="t-p"><svg class="i"><use href="#i-target"/></svg></i><b>الأهداف</b><small id="t-gl"></small></button>
     <button class="tl2" data-go="notes"><i class="t-b"><svg class="i"><use href="#i-note"/></svg></i><b>الملاحظات</b><small id="t-n"></small></button>
     <button class="tl2" data-go="adhkar"><i class="t-g"><svg class="i"><use href="#i-book"/></svg></i><b>الأذكار</b><small></small></button>
     <button class="tl2" data-go="planner"><i class="t-o"><svg class="i"><use href="#i-bolt"/></svg></i><b>تخطيط الأسبوع</b><small></small></button>
     <button class="tl2 ring" data-go="stats"><svg viewBox="0 0 100 100"><circle class="tr"/><circle class="pg" id="rg"/></svg><b id="pc">0%</b><small id="pm">مهام</small></button>
   </section>
+  <section class="dgrid rv" style="--i:2" id="dash" aria-label="ملخص اليوم"></section>
   <p class="say" id="say" aria-live="polite"></p>
   <div class="g2">
     <section class="cd qt rv" style="--i:6"><img src="./assets/bg-quote.jpg" alt="" decoding="async"><div class="qc">الأحلام لا تتحقق بالصدفة.. بل بالاستمرار</div><div class="sbar"><i id="qb"></i></div><svg class="trail" id="trail" aria-hidden="true"><rect class="tk0"/><rect class="tk1" id="tp"/><rect class="tk2"/></svg></section>
@@ -76,6 +80,8 @@
 <main class="view" id="v-tasks">
   <div class="vb vb1"><h2>المهام</h2></div><div class="vbody"><p class="faint" style="color:var(--mu);font-size:12px;margin:0 4px"><span style="display:inline-flex;vertical-align:middle;margin-inline-end:4px"><svg class="i"><use href="#i-target"/></svg></span><span id="g2"></span></p>
   <div class="frm"><input class="in" id="ti" placeholder="عنوان المهمة"><button class="btn" id="ta">أضف</button></div>
+  <div class="chips tfb" id="tfb" role="group" aria-label="تصفية المهام"></div>
+  <button class="add" data-tnew style="margin:0 0 10px">مهمة بتفاصيل أو تكرار</button>
   <div id="tl"></div>
 </div></main>
 <main class="view" id="v-notes">
@@ -98,9 +104,13 @@
     <input type="file" id="bkf" accept=".json,application/json" hidden>
   </div>
 </div></main>
+<main class="view" id="v-habits">
+  <div class="vb vb2"><h2>العادات</h2></div><div class="vbody"><div id="hb-sum"></div><button class="btn" data-hbadd style="width:100%;margin:8px 0">عادة جديدة</button><div id="hb-list"></div></div></main>
+<main class="view" id="v-goals">
+  <div class="vb vb3"><h2>الأهداف</h2></div><div class="vbody"><div id="gl-sum"></div><div class="chips" role="group" aria-label="حالة الأهداف"><button class="chip on" data-gtab="active"></button><button class="chip" data-gtab="completed"></button><button class="chip" data-gtab="archived"></button></div><button class="btn" data-gadd style="width:100%;margin:8px 0">هدف جديد</button><div id="gl-list"></div></div></main>
 <main class="view" id="v-adhkar"><div class="vb vb5"><h2>الأذكار</h2></div><div class="vbody"><div class="pls" id="pls"></div><p id="dkh" style="color:var(--mu);font-size:13px;margin:0 4px 10px"></p><div id="dkl"></div><button class="add" id="dkr" style="margin-top:6px">تصفير عدّادات هذه المجموعة</button></div></main>
 </div>
-<div class="fabw"><div class="fm" id="fm"><button data-sh="task">مهمة</button><button data-sh="goal">هدف</button><button data-sh="note">ملاحظة</button></div><button class="fab" id="fab" aria-label="إضافة" aria-expanded="false"><svg class="i"><use href="#i-plus"/></svg></button></div>
+<div class="fabw"><div class="fm" id="fm"><button data-sh="task">مهمة</button><button data-tnew>مهمة متكررة</button><button data-hbadd>عادة</button><button data-gadd>هدف طويل/قصير</button><button data-sh="goal">هدفك دائماً</button><button data-sh="note">ملاحظة</button></div><button class="fab" id="fab" aria-label="إضافة" aria-expanded="false"><svg class="i"><use href="#i-plus"/></svg></button></div>
 <div class="sbk" id="sbk"></div>
 <div class="sheet" id="sh" role="dialog" aria-modal="true" aria-labelledby="sht"><div class="sh-h"><b id="sht"></b><button id="shx" aria-label="إغلاق">×</button></div><div id="shb"></div></div>
 <div class="dock"><nav role="tablist" id="nav"><i class="pill2" id="pl2"></i>

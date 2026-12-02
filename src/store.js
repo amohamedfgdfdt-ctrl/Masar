@@ -17,6 +17,12 @@ S.AD=ld('ad',{});S.cs=0;S.LOC=ld('loc',{lat:30.0131,lon:31.2089});S.CAL=ld('cal'
 S.CALN=ld('cal_next',null);
 S.WK=ld('wk',{});S.WM=ld('wm',{});
 S.LASTX=ld('last_export',null);
+/* Phase 3 data. Loaded through the shared schema validator: an invalid stored value is copied to dv_corrupt_<key> and
+   replaced by an empty default in memory only, so the original is never overwritten silently. */
+export function ldv(k,d){var v=ld(k,d),e=[];MC.validateData(k,v,e);if(e.length){S.CORR.push(k);try{if(S.ST&&S.ST.getItem('dv_corrupt_'+k)===null)S.ST.setItem('dv_corrupt_'+k,JSON.stringify(v))}catch(x){}return d}return v}
+/* Validate, then save. Returns false (and tells the user) instead of writing data the schema would reject. */
+export function svv(k,v){var e=[];MC.validateData(k,v,e);if(e.length){bn('تعذّر الحفظ: البيانات مش صالحة. ما اتغيّرش حاجة.');return false}return sv(k,v)}
+S.HB=ldv('habits',[]);S.HL=MC.HB.cleanLog(ldv('hlog',{}));S.GL=ldv('goals',[]);S.RC=ldv('rec',[]);S.tf='today';
 S.CITY=ld('city','');S.PADJ=ld('padj',{});S.CALTS=ld('cal_ts',null);S.TMSRC='approx';
 export function I(n,c){return '<svg class="i"><use href="#i-'+n+'"/></svg>'}
 export function bn(t){var a=$('al');a.textContent=t;a.classList.add('on');setTimeout(function(){a.classList.remove('on')},9000);a.onclick=function(){a.classList.remove('on')};try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}

@@ -49,7 +49,7 @@ test('export has app id, dv_version and all user keys', () => {
 });
 test('export uses the current backup format: every section present even from empty storage, validates with nothing missing', () => {
   const b = MC.buildBackup(mkStorage());
-  assert.strictEqual(b.backup_format, 3);
+  assert.strictEqual(b.backup_format, MC.BACKUP_FORMAT);
   assert.deepStrictEqual(Object.keys(b.data).sort(), MC.BACKUP_KEYS.slice().sort());
   const v = MC.validateBackup(JSON.parse(JSON.stringify(b)));
   assert.ok(v.ok, JSON.stringify(v.errors)); assert.deepStrictEqual(v.missing, []); assert.strictEqual(v.legacy, false);
@@ -95,9 +95,9 @@ test('Phase 1 file with only core sections restores; sections it never carried g
   st.setItem('dv_goal', JSON.stringify('هدف مختلف')); // must NOT survive: full replace
   const v = MC.validateBackupText(text);
   assert.ok(v.ok, JSON.stringify(v.errors)); assert.strictEqual(v.legacy, true);
-  assert.deepStrictEqual(v.missing.slice().sort(), ['ad', 'city', 'goal', 'loc', 'nen', 'padj', 'wk', 'wm']);
+  assert.deepStrictEqual(v.missing.slice().sort(), ['ad', 'city', 'goal', 'goals', 'habits', 'hlog', 'loc', 'nen', 'padj', 'rec', 'wk', 'wm']);
   const r = MC.importBackup(st, text); assert.ok(r.ok, JSON.stringify(r));
-  assert.deepStrictEqual(r.missing.slice().sort(), ['ad', 'city', 'goal', 'loc', 'nen', 'padj', 'wk', 'wm']);
+  assert.deepStrictEqual(r.missing.slice().sort(), ['ad', 'city', 'goal', 'goals', 'habits', 'hlog', 'loc', 'nen', 'padj', 'rec', 'wk', 'wm']);
   assert.strictEqual(JSON.parse(st.getItem('dv_tasks')).length, 3);
   assert.strictEqual(st.getItem('dv_goal'), JSON.stringify(''), 'old goal must be replaced by the empty default');
   assert.strictEqual(st.getItem('dv_wk'), JSON.stringify({}));
@@ -107,7 +107,7 @@ test('Phase 1 file with only core sections restores; sections it never carried g
 test('full Phase 1 file (all 10 sections, no backup_format field) restores completely', () => {
   const text = fs.readFileSync(path.join(__dirname, 'fixtures/phase1-backup-full.json'), 'utf8');
   const v = MC.validateBackupText(text);
-  assert.ok(v.ok, JSON.stringify(v.errors)); assert.strictEqual(v.legacy, true); assert.deepStrictEqual(v.missing, ['city', 'padj']); /* Phase 1 files predate these sections */
+  assert.ok(v.ok, JSON.stringify(v.errors)); assert.strictEqual(v.legacy, true); assert.deepStrictEqual(v.missing, ['city', 'padj', 'habits', 'hlog', 'goals', 'rec']); /* Phase 1 files predate these sections */
   const st = mkStorage(); const r = MC.importBackup(st, text); assert.ok(r.ok);
   const d = JSON.parse(text).data;
   for (const k of MC.BACKUP_KEYS_V2) assert.deepStrictEqual(JSON.parse(st.getItem('dv_' + k)), d[k], k);
@@ -287,7 +287,7 @@ test('corrupt stored JSON is preserved, default returned', () => {
 test('legacy data (no dv_version): safety copy + version set, data byte-identical', () => {
   const st = legacyStorage(); const before = {}; for (const k of MC.BACKUP_KEYS) before[k] = st.getItem('dv_' + k);
   const r = MC.migrate(st); assert.ok(r.ok && r.migrated && r.hadData);
-  assert.strictEqual(st.getItem('dv_version'), '1');
+  assert.strictEqual(st.getItem('dv_version'), String(MC.DV_VERSION));
   for (const k of MC.BACKUP_KEYS) assert.strictEqual(st.getItem('dv_' + k), before[k]);
   const pre = JSON.parse(st.getItem('dv_premigrate')); for (const k of MC.BACKUP_KEYS) assert.strictEqual(pre.raw[k], before[k]);
   assert.deepStrictEqual(MC.migrate(st), { ok: true, migrated: false });
@@ -316,7 +316,7 @@ test('migration does NOT proceed when the pre-migration safety backup fails; dat
   assert.ok(MC.logs.some(l => l.kind === 'premigrate-failed'), 'failure must be logged to console');
   st.setItem = orig;
   const r2 = MC.migrate(st); assert.ok(r2.ok && r2.migrated && r2.hadData, 'retry must succeed once storage works');
-  assert.strictEqual(st.getItem('dv_version'), '1');
+  assert.strictEqual(st.getItem('dv_version'), String(MC.DV_VERSION));
   const pre = JSON.parse(st.getItem('dv_premigrate')); for (const k of MC.BACKUP_KEYS) assert.strictEqual(pre.raw[k], before[k]);
 });
 test('migration version-write failure: version unset, data untouched, safety copy kept, retry succeeds', () => {
@@ -330,12 +330,12 @@ test('migration version-write failure: version unset, data untouched, safety cop
   for (const k of MC.BACKUP_KEYS) assert.strictEqual(st.getItem('dv_' + k), before[k], 'data touched: ' + k);
   st.setItem = orig;
   assert.ok(MC.migrate(st).ok, 'retry must succeed');
-  assert.strictEqual(st.getItem('dv_version'), '1');
+  assert.strictEqual(st.getItem('dv_version'), String(MC.DV_VERSION));
 });
 test('a corrupt (non-numeric) stored version is treated as unversioned legacy data', () => {
   const st = legacyStorage(); st.m.set('dv_version', 'abc');
   const r = MC.migrate(st); assert.ok(r.ok && r.migrated && r.hadData);
-  assert.strictEqual(st.getItem('dv_version'), '1');
+  assert.strictEqual(st.getItem('dv_version'), String(MC.DV_VERSION));
 });
 test('migration with unreadable storage reports reason read', () => {
   const st = legacyStorage(); st.getItem = () => { throw new Error('blocked'); };
@@ -397,7 +397,7 @@ test('P2 cities list: 21 Egyptian cities, valid coords, Cairo default', () => {
 });
 test('P2 backup format 3 carries city and padj; export/import round trip', () => {
   const st = mkStorage(); MC.getStorage; st.setItem('dv_city', JSON.stringify('luxor')); st.setItem('dv_padj', JSON.stringify({ Fajr: 2, Isha: -1 }));
-  const b = MC.buildBackup(st); assert.strictEqual(b.backup_format, 3);
+  const b = MC.buildBackup(st); assert.strictEqual(b.backup_format, MC.BACKUP_FORMAT);
   assert.strictEqual(b.data.city, 'luxor'); assert.deepStrictEqual(b.data.padj, { Fajr: 2, Isha: -1 });
   const st2 = mkStorage(); const r = MC.importBackup(st2, JSON.stringify(b)); assert.ok(r.ok, JSON.stringify(r));
   assert.strictEqual(JSON.parse(st2.getItem('dv_city')), 'luxor');

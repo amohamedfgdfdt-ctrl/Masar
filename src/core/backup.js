@@ -1,10 +1,14 @@
 /* Backup validation, export, import (full replacement), undo, and schema migration.
    Phase 1.1 safety semantics kept exactly; Phase 2 adds the city and padj sections (backup_format 3). */
 import {
-  DV_VERSION, BACKUP_FORMAT, CORE_V1, BACKUP_KEYS, BACKUP_KEYS_V2, DEFAULTS, LABELS,
+  DV_VERSION, BACKUP_FORMAT, CORE_V1, BACKUP_KEYS, BACKUP_KEYS_V2, BACKUP_KEYS_V3, DEFAULTS, LABELS,
   PREFIX, APP_ID, MAX_FILE_BYTES, RE_DATE, PRAYER_EN, log, clone
 } from './constants.js';
 import { storageAvailable, safeLoad } from './storage.js';
+import { validateHabit } from './habits.js';
+import { validateGoal } from './goals.js';
+import { validateRule } from './recur.js';
+import { isDate } from './dateutil.js';
 
 function isObj(x) { return x !== null && typeof x === 'object' && !Array.isArray(x); }
 function isStr(x) { return typeof x === 'string'; }
@@ -28,6 +32,9 @@ export function validateData(key, v, errs) {
           for (p = 0; p < t.s.length; p++) if (!isObj(t.s[p]) || !isStr(t.s[p].n) || typeof t.s[p].done !== 'boolean') return bad('item ' + i + ' subtask ' + p + ' invalid');
         }
         if (t.w !== undefined && !isStr(t.w)) return bad('item ' + i + ' bad link');
+        if (t.rid !== undefined && !isStr(t.rid)) return bad('item ' + i + ' bad series');
+        if (t.x !== undefined && typeof t.x !== 'boolean') return bad('item ' + i + ' bad cancel flag');
+        if (t.c !== undefined && t.c !== null && !isDate(t.c)) return bad('item ' + i + ' bad completion date');
       }
       return;
     case 'notes':
@@ -76,6 +83,38 @@ export function validateData(key, v, errs) {
     case 'city':
       if (!isStr(v) || v.length > 60) return bad('must be text');
       return;
+    case 'habits': {
+      if (!Array.isArray(v) || v.length > 2000) return bad('must be a list');
+      var hs = {};
+      for (i = 0; i < v.length; i++) { if (validateHabit(v[i]).length || hs[v[i].id]) return bad('habit ' + i); hs[v[i].id] = 1; }
+      return;
+    }
+    case 'hlog':
+      if (!isObj(v)) return bad('must be an object');
+      for (k in v) {
+        if (badKey(k) || !Array.isArray(v[k]) || v[k].length > 20000) return bad('bad entry ' + k);
+        for (i = 0; i < v[k].length; i++) if (!isDate(v[k][i]) || v[k].indexOf(v[k][i]) !== i) return bad('bad or duplicate date in ' + k);
+      }
+      return;
+    case 'goals': {
+      if (!Array.isArray(v) || v.length > 2000) return bad('must be a list');
+      var gs = {};
+      for (i = 0; i < v.length; i++) { if (validateGoal(v[i]).length || gs[v[i].id]) return bad('goal ' + i); gs[v[i].id] = 1; }
+      return;
+    }
+    case 'rec': {
+      if (!Array.isArray(v) || v.length > 2000) return bad('must be a list');
+      var rs = {};
+      for (i = 0; i < v.length; i++) {
+        t = v[i];
+        if (!isObj(t) || !isStr(t.id) || !t.id || rs[t.id] || !isStr(t.n) || !t.n.trim() || !isDate(t.sd) || !validateRule(t.r)) return bad('series ' + i);
+        if (t.ed !== undefined && t.ed !== null && !isDate(t.ed)) return bad('series ' + i);
+        if (t.lg !== undefined && !isDate(t.lg)) return bad('series ' + i);
+        if (t.s !== undefined && (!Array.isArray(t.s) || t.s.some(function (x) { return !isStr(x); }))) return bad('series ' + i);
+        rs[t.id] = 1;
+      }
+      return;
+    }
     case 'padj':
       if (!isObj(v)) return bad('must be an object');
       for (k in v) {
@@ -109,7 +148,7 @@ export function validateBackup(obj) {
   if (!isObj(obj.data)) return { ok: false, errors: ['بيانات النسخة مفقودة'] };
   data = obj.data;
   for (i = 0; i < BACKUP_KEYS.length; i++) { k = BACKUP_KEYS[i]; present[k] = Object.prototype.hasOwnProperty.call(data, k); }
-  required = fmt >= 3 ? BACKUP_KEYS : fmt === 2 ? BACKUP_KEYS_V2 : CORE_V1;
+  required = fmt >= 4 ? BACKUP_KEYS : fmt === 3 ? BACKUP_KEYS_V3 : fmt === 2 ? BACKUP_KEYS_V2 : CORE_V1;
   for (i = 0; i < required.length; i++) if (!present[required[i]]) miss.push(required[i]);
   if (miss.length) return { ok: false, errors: ['النسخة ناقصة. الأقسام الناقصة: ' + labelList(miss)] };
   for (i = 0; i < BACKUP_KEYS.length; i++) { k = BACKUP_KEYS[i]; if (present[k]) validateData(k, data[k], errs); }
@@ -129,6 +168,9 @@ export function summarize(b) {
     notes: Array.isArray(d.notes) ? d.notes.length : 0,
     prayerDays: n,
     historyDays: d.hist ? Object.keys(d.hist).length : 0,
+    habits: Array.isArray(d.habits) ? d.habits.length : 0,
+    goals: Array.isArray(d.goals) ? d.goals.length : 0,
+    recurring: Array.isArray(d.rec) ? d.rec.length : 0,
     goal: !!(d.goal && d.goal.length),
     exportedAt: b.exported_at || null
   };
@@ -146,6 +188,18 @@ export function buildBackup(st, now) {
   }
   if (corrupt.length) log('export-corrupt-sections', corrupt.join(','));
   return { app: APP_ID, dv_version: DV_VERSION, backup_format: BACKUP_FORMAT, exported_at: (now || new Date()).toISOString(), data: data };
+}
+
+/* Task ids must be unique (old versions used Date.now(), so two quick adds could collide). The first keeps its id. */
+export function dedupeTaskIds(list) {
+  var seen = {}, changed = false, out = list.map(function (t) {
+    var id = String(t.id), n = 1, nid = id;
+    while (seen[nid]) { nid = id + '_' + (++n); }
+    seen[nid] = 1;
+    if (nid !== t.id) { changed = true; return Object.assign({}, t, { id: nid }); }
+    return t;
+  });
+  return { list: out, changed: changed };
 }
 
 /* ---------- low level helpers for whole-dataset writes ---------- */
@@ -191,6 +245,7 @@ export function importBackup(st, text, now) {
   try {
     for (i = 0; i < BACKUP_KEYS.length; i++) {
       k = BACKUP_KEYS[i]; val = d[k];
+      if (k === 'tasks') val = dedupeTaskIds(val).list;
       str = ((k === 'loc' || k === 'nen') && val === null) ? null : JSON.stringify(val);
       putRaw(st, k, str);
     }
@@ -271,7 +326,22 @@ export function migrate(st) {
     try { st.setItem(PREFIX + 'premigrate', str); if (st.getItem(PREFIX + 'premigrate') !== str) throw new Error('verify'); }
     catch (e) { log('premigrate-failed', errName(e)); return { ok: false, migrated: false, reason: 'safety-copy', error: errName(e) }; }
   }
+  /* v1 -> v2 conversion: only task ids can change (duplicates made unique). Idempotent, so an interrupted run is simply repeated.
+     The version number is written LAST: if anything below fails, every touched key is rolled back from the verified safety copy. */
+  try {
+    if (snap.tasks !== null) {
+      var parsed = JSON.parse(snap.tasks);
+      if (Array.isArray(parsed) && parsed.every(function (t) { return isObj(t) && (isStr(t.id) || isNum(t.id)); })) {
+        var dd = dedupeTaskIds(parsed);
+        if (dd.changed) putRaw(st, 'tasks', JSON.stringify(dd.list));
+      }
+    }
+  } catch (e) {
+    log('migrate-convert-failed', errName(e));
+    rollback(st, snap);
+    return { ok: false, migrated: false, reason: 'write', error: errName(e) };
+  }
   try { st.setItem(PREFIX + 'version', String(DV_VERSION)); if (st.getItem(PREFIX + 'version') !== String(DV_VERSION)) throw new Error('verify'); }
-  catch (e) { log('migrate-version-write-failed', errName(e)); return { ok: false, migrated: false, reason: 'write', error: errName(e) }; }
+  catch (e) { log('migrate-version-write-failed', errName(e)); rollback(st, snap); return { ok: false, migrated: false, reason: 'write', error: errName(e) }; }
   return { ok: true, migrated: true, hadData: any };
 }
