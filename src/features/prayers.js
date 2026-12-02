@@ -124,6 +124,13 @@ export function tickCountdown() {
   var s = Math.max(0, Math.round((t - now) / 1000)), h = Math.floor(s / 3600), mi = Math.floor((s % 3600) / 60), sc = s % 60;
   e.textContent = 'باقي ' + (h ? h + ' س ' : '') + mi + ' د ' + pad(sc) + ' ث';
 }
+/* Next prayer summary for the dashboard (same clock maths as tickCountdown). */
+export function nextInfo() {
+  var nx = S.NEXT; if (!nx) return null;
+  var now = new Date(), q = nx.time.split(':'), t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (nx.tomorrow ? 1 : 0), +q[0], +q[1], 0);
+  var s = Math.max(0, Math.round((t - now) / 1000)), h = Math.floor(s / 3600), mi = Math.floor((s % 3600) / 60);
+  return { name: PN[nx.index], time: t12(nx.time), tomorrow: !!nx.tomorrow, rem: 'باقي ' + (h ? h + ' س ' : '') + mi + ' د' };
+}
 /* ---- notifications (unchanged behaviour) ---- */
 export function nOn() { var v = ld('nen', null); return 'Notification' in window && Notification.permission === 'granted' && (v === null || v); }
 /* Prayer notifications are a native-app feature only: the web/PWA build hides the

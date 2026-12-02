@@ -66,6 +66,7 @@ export function materialize(seriesList, tasks, today) {
       if (have[id]) continue;
       have[id] = 1;
       add.push({ id: id, n: s.n, d: ds[j], done: false, s: (s.s || []).map(function (x) { return { n: x, done: false }; }), rid: s.id });
+      if (s.p === 'h' || s.p === 'l') add[add.length - 1].p = s.p;
     }
     var newLg = nx ? (nx > lg ? nx : lg) : (today > lg ? today : lg);
     outS.push(newLg === s.lg ? s : Object.assign({}, s, { lg: newLg }));
@@ -77,14 +78,16 @@ export function materialize(seriesList, tasks, today) {
 export function applyEdit(series, patch, tasks, today) {
   var ruleChanged = patch.r !== undefined || patch.sd !== undefined || patch.ed !== undefined;
   var ns = Object.assign({}, series, patch);
+  if (ns.p === undefined || ns.p === null) delete ns.p;
   var out = tasks.filter(function (t) {
     if (t.rid !== series.id) return true;
     if (t.done || t.x || t.d < today) return true; /* history stays; today and later not-done occurrences are regenerated from the new rule */
     return !ruleChanged;
   }).map(function (t) {
-    if (t.rid === series.id && !t.done && !t.x && t.d >= today && (patch.n !== undefined || patch.s !== undefined)) {
+    if (t.rid === series.id && !t.done && !t.x && t.d >= today && (patch.n !== undefined || patch.s !== undefined || 'p' in patch)) {
       var c = Object.assign({}, t);
       if (patch.n !== undefined) c.n = patch.n;
+      if ('p' in patch) { if (patch.p === 'h' || patch.p === 'l') c.p = patch.p; else delete c.p; }
       if (patch.s !== undefined && !(t.s || []).some(function (x) { return x.done; })) c.s = patch.s.map(function (x) { return { n: x, done: false }; });
       return c;
     }
@@ -102,8 +105,16 @@ export function removeSeries(seriesList, id, tasks, today) {
 }
 /* ---------- overdue / filters ---------- */
 export function isOverdue(t, today) { return !!t && !t.done && !t.x && typeof t.d === 'string' && t.d < today; }
+/* What the due badge on a task row may say. Completed or cancelled tasks never get a late/upcoming badge. */
+export function dueBadge(t, today) {
+  if (!t || t.done || t.x || !isDate(t.d) || t.d === today) return null;
+  var n = diffDays(t.d, today);
+  return n < 0 ? { kind: 'late', days: -n } : { kind: 'soon', days: n, date: t.d };
+}
 export function overdueCount(tasks, today) { return tasks.filter(function (t) { return isOverdue(t, today); }).length; }
-export function urgencySort(a, b) { return cmp(a.d, b.d) || cmp(a.t || '99:99', b.t || '99:99') || cmp(String(a.id), String(b.id)); }
+var PRANK = { h: 0, l: 2 };
+export function prank(t) { return PRANK[t && t.p] === undefined ? 1 : PRANK[t.p]; }
+export function urgencySort(a, b) { return cmp(a.d, b.d) || (prank(a) - prank(b)) || cmp(a.t || '99:99', b.t || '99:99') || cmp(String(a.id), String(b.id)); }
 export function filterTasks(tasks, f, today) {
   var r;
   switch (f) {

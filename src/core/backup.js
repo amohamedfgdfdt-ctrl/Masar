@@ -33,6 +33,7 @@ export function validateData(key, v, errs) {
         }
         if (t.w !== undefined && !isStr(t.w)) return bad('item ' + i + ' bad link');
         if (t.rid !== undefined && !isStr(t.rid)) return bad('item ' + i + ' bad series');
+        if (t.p !== undefined && t.p !== 'h' && t.p !== 'l') return bad('item ' + i + ' bad priority');
         if (t.x !== undefined && typeof t.x !== 'boolean') return bad('item ' + i + ' bad cancel flag');
         if (t.c !== undefined && t.c !== null && !isDate(t.c)) return bad('item ' + i + ' bad completion date');
       }
@@ -110,6 +111,7 @@ export function validateData(key, v, errs) {
         if (!isObj(t) || !isStr(t.id) || !t.id || rs[t.id] || !isStr(t.n) || !t.n.trim() || !isDate(t.sd) || !validateRule(t.r)) return bad('series ' + i);
         if (t.ed !== undefined && t.ed !== null && !isDate(t.ed)) return bad('series ' + i);
         if (t.lg !== undefined && !isDate(t.lg)) return bad('series ' + i);
+        if (t.p !== undefined && t.p !== 'h' && t.p !== 'l') return bad('series ' + i);
         if (t.s !== undefined && (!Array.isArray(t.s) || t.s.some(function (x) { return !isStr(x); }))) return bad('series ' + i);
         rs[t.id] = 1;
       }

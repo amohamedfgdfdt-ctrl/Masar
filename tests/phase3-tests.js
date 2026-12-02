@@ -215,6 +215,24 @@ test('reschedule changes only the date; invalid date rejected', () => {
   assert.strictEqual(RC.reschedule(t, '2026-02-30'), null);
 });
 
+test('completed or cancelled tasks never get a late badge (legacy-shaped data, old dates)', () => {
+  const today = '2026-12-02';
+  const legacy = [{ id: '1', n: 'Gym', d: '2026-10-10', done: true, s: [] }, { id: '2', n: 'x', d: '2026-10-10', done: true, s: [{ n: 'a', done: true }] }, { id: '3', n: 'y', d: '2026-10-10', done: false, s: [], x: true }, { id: '4', n: 'z', d: '2026-10-10', done: false, s: [] }];
+  assert.strictEqual(RC.dueBadge(legacy[0], today), null); assert.strictEqual(RC.dueBadge(legacy[1], today), null); assert.strictEqual(RC.dueBadge(legacy[2], today), null);
+  assert.deepStrictEqual(RC.dueBadge(legacy[3], today), { kind: 'late', days: 53 });
+  assert.strictEqual(RC.overdueCount(legacy, today), 1);
+  assert.deepStrictEqual(RC.filterTasks(legacy, 'overdue', today).map(t => t.id), ['4']);
+  assert.deepStrictEqual(RC.filterTasks(legacy, 'completed', today).map(t => t.id).sort(), ['1', '2', '3']);
+  assert.strictEqual(RC.dueBadge({ id: '5', d: '2026-12-05', done: false }, today).kind, 'soon');
+  assert.strictEqual(RC.dueBadge({ id: '6', d: today, done: false }, today), null);
+});
+test('migration keeps completed legacy tasks completed (done flag untouched, ids deduped only)', () => {
+  const st = mkStorage(); st.m.set('dv_version', '1');
+  st.m.set('dv_tasks', JSON.stringify([{ id: '7', n: 'Gym', d: '2026-10-10', done: true, s: [] }, { id: '7', n: 'Gym2', d: '2026-10-11', done: true, s: [] }]));
+  assert.ok(MC.migrate(st).ok);
+  const t = JSON.parse(st.getItem('dv_tasks')); assert.ok(t.every(x => x.done === true)); assert.strictEqual(RC.overdueCount(t, '2026-12-02'), 0);
+});
+
 console.log('Phase 3: data integrity');
 function dataset() {
   const h = H({ n: 'عادة' }); const g = GL.makeGoal({ n: 'هدف', target: 5 }, T0, 'g1').goal;

@@ -8,11 +8,12 @@ var GL = MC.GL;
 var TYPE_TXT = { short: 'قصير المدى', long: 'طويل المدى' };
 function find(id) { return S.GL.filter(function (g) { return g.id === id; })[0]; }
 function put(g) { var old = S.GL; S.GL = S.GL.map(function (x) { return x.id === g.id ? g : x; }); if (!svv('goals', S.GL)) { S.GL = old; return false; } return true; }
+function nextMs(g) { var m = g.pm === 'milestones' && g.ms.filter(function (x) { return !x.done; })[0]; return m ? '<small class="nms">الجاي: ' + esc(m.n) + '</small>' : ''; }
 function valTxt(g) { return GL.isMeasurable(g) ? g.cur + ' / ' + g.target + (g.unit ? ' ' + esc(g.unit) : '') : (g.pm === 'milestones' && g.ms.length ? g.ms.filter(function (m) { return m.done; }).length + ' / ' + g.ms.length + ' مراحل' : 'تقدّم يدوي'); }
 function card(g) {
   var p = GL.progress(g), late = GL.isLate(g, S.today);
   return '<button class="gcard' + (g.st !== 'active' ? ' dim' : '') + '" data-gdo="' + ea(g.id) + '"><div class="gtop"><b>' + esc(g.n) + '</b><em class="bdg">' + TYPE_TXT[g.type] + '</em></div>' +
-    '<div class="sbar"><i style="width:' + p + '%"></i></div><div class="gbot"><span>' + p + '% · ' + valTxt(g) + '</span><small>' + (g.td ? (late ? '<span class="od">فات الموعد ' + esc(fdate(g.td)) + '</span>' : 'الموعد ' + esc(fdate(g.td))) : 'من غير موعد') + '</small></div></button>';
+    '<div class="sbar"><i style="width:' + p + '%"></i></div>' + nextMs(g) + '<div class="gbot"><span>' + p + '% · ' + valTxt(g) + '</span><small>' + (g.td ? (late ? '<span class="od">فات الموعد ' + esc(fdate(g.td)) + '</span>' : 'الموعد ' + esc(fdate(g.td))) : 'من غير موعد') + '</small></div></button>';
 }
 export function renderGoals() {
   var L = $('gl-list'); if (!L) return;
@@ -24,7 +25,7 @@ export function renderGoals() {
 function detail(id) {
   var g = find(id); if (!g) return;
   var p = GL.progress(g), upd = '';
-  if (GL.isMeasurable(g)) upd = '<div class="row"><input class="in" id="gu" type="number" min="0" step="any" value="' + g.cur + '" aria-label="القيمة الحالية"><button class="btn" data-gupd="' + ea(id) + '">تحديث القيمة</button></div>';
+  if (GL.isMeasurable(g)) upd = '<div class="row stp"><button class="add" data-gstep="' + ea(id + '|-1') + '" aria-label="ناقص واحد">−</button><button class="add" data-gstep="' + ea(id + '|1') + '" aria-label="زائد واحد">+</button></div><div class="row"><input class="in" id="gu" type="number" min="0" step="any" value="' + g.cur + '" aria-label="القيمة الحالية"><button class="btn" data-gupd="' + ea(id) + '">تحديث القيمة</button></div>';
   else if (g.pm === 'manual') upd = '<div class="row"><input class="in" id="gu" type="number" min="0" max="100" value="' + g.pr + '" aria-label="نسبة التقدّم"><button class="btn" data-gupd="' + ea(id) + '">تحديث النسبة %</button></div>';
   var ms = g.ms.map(function (m) { return '<div class="sbx' + (m.done ? ' d' : '') + '"><button class="ck' + (m.done ? ' on' : '') + '" data-gms="' + ea(id + '|' + m.id) + '" aria-pressed="' + m.done + '">' + I('check') + '</button><span>' + esc(m.n) + '</span><button data-gmx="' + ea(id + '|' + m.id) + '" style="color:var(--mu)" aria-label="حذف المرحلة">×</button></div>'; }).join('');
   showSheet(g.n, '<div class="rs"><div><span>التقدّم</span><b>' + p + '%</b></div><div><span>النوع</span><b>' + TYPE_TXT[g.type] + '</b></div><div><span>الحالة</span><b>' + { active: 'نشط', completed: 'مكتمل', archived: 'مؤرشف' }[g.st] + '</b></div><div><span>الموعد</span><b>' + (g.td ? esc(fdate(g.td)) : '-') + '</b></div></div>' +
@@ -60,12 +61,13 @@ function form(g) {
 }
 export function openGoalForm() { form(null); }
 document.addEventListener('click', function (e) {
-  var t = e.target.closest('[data-gdo],[data-gtab],[data-gadd],[data-gupd],[data-gms],[data-gmx],[data-gma],[data-gst],[data-ged],[data-gdx]'); if (!t) return;
+  var t = e.target.closest('[data-gdo],[data-gtab],[data-gadd],[data-gupd],[data-gms],[data-gmx],[data-gma],[data-gst],[data-ged],[data-gdx],[data-gstep]'); if (!t) return;
   var d = t.dataset, g, r, p;
   if (d.gadd !== undefined) { form(null); return; }
   if (d.gtab) { S.gtab = d.gtab; renderGoals(); return; }
   if (d.gdo) { detail(d.gdo); return; }
   if (d.gupd) { g = find(d.gupd); r = GL.isMeasurable(g) ? GL.setCurrent(g, $('gu').value) : GL.setManual(g, $('gu').value); if (!r.ok) { bn('القيمة مش صالحة'); return; } if (put(r.goal)) { detail(g.id); renderGoals(); S.hooks.render(); } return; }
+  if (d.gstep) { p = d.gstep.split('|'); g = find(p[0]); if (!g) return; r = GL.setCurrent(g, Math.max(0, +g.cur + +p[1])); if (r.ok && put(r.goal)) { detail(g.id); renderGoals(); S.hooks.render(); } return; }
   if (d.gma) { g = find(d.gma); r = GL.addMilestone(g, $('gmn').value); if (!r.ok) { $('gmn').focus(); return; } if (put(r.goal)) { detail(g.id); renderGoals(); S.hooks.render(); } return; }
   if (d.gms || d.gmx) { p = (d.gms || d.gmx).split('|'); g = find(p[0]); if (!g) return; r = d.gms ? GL.toggleMilestone(g, p[1], S.today) : { ok: true, goal: GL.removeMilestone(g, p[1]) }; if (r.ok && put(r.goal)) { detail(g.id); renderGoals(); S.hooks.render(); } return; }
   if (d.gst) { p = d.gst.split('|'); g = find(p[0]); if (g && put(GL.setStatus(g, p[1], S.today))) { closeSheet(); renderGoals(); S.hooks.render(); bn(p[1] === 'completed' ? 'مبروك! الهدف اتسجّل كمكتمل' : p[1] === 'archived' ? 'اتأرشف الهدف' : 'رجع الهدف نشط'); } return; }

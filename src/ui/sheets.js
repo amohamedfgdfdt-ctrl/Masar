@@ -12,5 +12,6 @@ export function openSheet(k){var b=$('shb'),t=$('sht'),sv_;
   if(!shOpen){try{history.pushState({sh:1},'')}catch(x){noHist=true}}shOpen=true;$('sbk').classList.add('on');$('sh').classList.add('on');setTimeout(function(){$('shi').focus()},380)}
 export function hideSheet(){shOpen=false;$('sbk').classList.remove('on');$('sh').classList.remove('on');try{document.activeElement.blur()}catch(e){}}
 export function closeSheet(){if(!shOpen)return;if(noHist)hideSheet();else history.back()}
-addEventListener('popstate',function(){if(shOpen)hideSheet()});$('sbk').onclick=closeSheet;$('shx').onclick=closeSheet;
+var popFlag=false;export function sheetJustClosed(){return popFlag}
+addEventListener('popstate',function(){if(shOpen){hideSheet();popFlag=true;setTimeout(function(){popFlag=false},80)}});$('sbk').onclick=closeSheet;$('shx').onclick=closeSheet;
 export function showSheet(title,body){$('sht').textContent=title;$('shb').innerHTML=body;if(!shOpen){try{history.pushState({sh:1},'')}catch(x){noHist=true}}shOpen=true;$('sbk').classList.add('on');$('sh').classList.add('on')}

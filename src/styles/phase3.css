@@ -29,3 +29,5 @@ small.bd{color:var(--mu);font-size:11.5px;border:1px solid var(--ln);border-radi
 .dgrid b{font:700 18px 'Cairo';color:var(--gold)}.dgrid small{font-size:11px;color:var(--mu)}.dgrid .warn b{color:#ff9db0}
 .add.dgx{color:#ff9db0}
 #hb-list,#gl-list{padding-top:4px}
+/* keep the last row clear of the floating + button and the dock */
+.vbody{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))}

@@ -48,3 +48,6 @@ Untouched: sw.js logic, scripts, the APK, notification code.
 
 ## Deployment
 Push to main. `.github/workflows/deploy.yml` runs `npm ci`, `npm test` under UTC and Africa/Cairo, then builds and deploys, so a failing test blocks deploy. No new dependencies.
+
+## Fix 1 (after first device test): completed task showed a red "late" badge
+Root cause: the overdue logic itself was right (completed and cancelled tasks are never counted overdue, never in the Overdue filter), but the badge on each row was drawn by a separate function that only compared the task date with today. In the Completed / Recurring / Upcoming lists a completed task with an old date therefore showed "متأخرة N يوم". Not a data or migration problem: legacy tasks keep `done:true` untouched (a regression test checks this). Fix: one shared rule `dueBadge` (no late/upcoming badge for completed or cancelled tasks; they show their date in a neutral badge). The list also gets more bottom padding so the floating + button no longer sits on the last row. Tests: 87 + 41 pass under UTC and Africa/Cairo (2 new: legacy-shaped completed data never late; migration keeps completed legacy tasks completed). Checked in headless Chrome with legacy-shaped data: Completed list shows neutral dates, Overdue shows only the open old task, and after scrolling to the end the last row is clear of the + button.

@@ -6,7 +6,10 @@ import { initNativeNotifications } from './services/native-notifications.js';
 import { find, tasks, stats, icon, ensureRecurring } from './features/tasks.js';
 import { renderHabits, habitSummary } from './features/habits.js';
 import { renderGoals } from './features/goals.js';
-import { renderDash } from './features/dashboard.js';
+import { renderDash, tickDash } from './features/dashboard.js';
+import './features/prefs-ui.js';
+import { confirmSheet } from './ui/forms.js';
+import { quickDates } from './features/tasks.js';
 import { notes } from './features/notes.js';
 import { stat, chain } from './features/statistics.js';
 import { wkMat, wkRender, wo, wso } from './features/planner.js';
@@ -54,13 +57,13 @@ document.addEventListener('click',function(e){if(e.target.closest('input'))retur
   if(d.xs){var q=d.xs.split(':');find(q[0]).s.splice(+q[1],1);S.open[q[0]]=1;render();return}
   if(d.as){var i=$('ni'+d.as);if(i.value.trim()){var f=find(d.as);(f.s=f.s||[]).push({n:i.value.trim(),done:false});S.open[d.as]=1;render()}return}
   if(d.undo!==undefined){if(lastDel){S.T.splice(lastDel.i,0,lastDel.t);lastDel=null;$('ut').classList.remove('on');render()}return}
-  if(d.del){var ix=S.T.indexOf(find(d.del));lastDel={t:S.T[ix],i:ix};S.T.splice(ix,1);render();var u=$('ut');u.classList.add('on');clearTimeout(utT);utT=setTimeout(function(){u.classList.remove('on')},5000);return}
+  if(d.del){var dk0=find(d.del);if(!dk0)return;var doDel=function(){var ix=S.T.indexOf(find(d.del));if(ix<0)return;lastDel={t:S.T[ix],i:ix};S.T.splice(ix,1);render();var u=$('ut');u.classList.add('on');clearTimeout(utT);utT=setTimeout(function(){u.classList.remove('on')},5000)};if(S.PF.confirmDelete)confirmSheet('حذف المهمة','هتتحذف المهمة "'+dk0.n+'". تقدر تتراجع عنها لثواني بعد الحذف. تكمّل؟','حذف',doDel);else doDel();return}
   if(d.open){if(e.target.closest('.ck'))return;S.open[d.open]=!S.open[d.open];t.parentNode.classList.toggle('open',!!S.open[d.open]);return}
   if(d.go)go(d.go,d.focus)});
 document.addEventListener('input',function(e){var i=e.target,v=i.value,k,p;
   if(i.dataset.en){k=find(i.dataset.en);if(k&&v.trim()){k.n=v;sv('tasks',S.T)}}
   else if(i.dataset.es){p=i.dataset.es.split(':');k=find(p[0]);if(k&&v.trim()){k.s[+p[1]].n=v;sv('tasks',S.T)}}});
-$('ta').onclick=function(){var n=$('ti').value.trim();if(!n){$('ti').focus();return}S.T.push({id:MC.HB.newId('t'),n:n,d:S.today,done:false,s:[]});$('ti').value='';render()};
+$('ta').onclick=function(){var n=$('ti').value.trim();if(!n){$('ti').focus();return}S.T.push({id:MC.HB.newId('t'),n:n,d:MC.DU.addDays(S.today,S.qd||0),done:false,s:[]});$('ti').value='';S.qd=0;quickDates();render()};
 $('ti').onkeydown=function(e){if(e.key==='Enter')$('ta').click()};
 $('na').onclick=function(){S.N.push({x:''});render();notes();var c=document.querySelector('#nl [contenteditable]');if(c)c.focus()};
 $('gi').value=S.G;$('gi').oninput=function(){S.G=this.value;sv('goal',S.G);$('g2').textContent=S.G||'اكتب هدفك من الرئيسية'};
@@ -72,7 +75,7 @@ function rollDay(){if(!MC.dayChanged(S.today))return;S.today=ds(new Date());setD
 document.addEventListener('visibilitychange',function(){if(!document.hidden)rollDay()});addEventListener('pageshow',rollDay);addEventListener('focus',rollDay);
 S.hooks.render=render;
 setInterval(function(){rollDay();chk()},20000);
-setInterval(tickCountdown,1000);
+setInterval(tickCountdown,1000);setInterval(tickDash,15000);quickDates();
 try{document.documentElement.style.setProperty('--hdr','url("'+document.querySelector('.hd .bg').src+'")')}catch(e){}
 initPrayers();
 wkMat();wkRender();getCal();nst();hm();render();chk();startupChecks();initSystem();

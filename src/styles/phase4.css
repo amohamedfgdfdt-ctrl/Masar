@@ -1,0 +1,60 @@
+/* Phase 4: refinement inside the existing palette (--gold, --card, --ln, --mu). No new colours. */
+/* interaction states */
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:10px}
+.in:focus-visible{outline-offset:0}
+.btn,.add,.chip,.tl2,.dgrid button,.dact button,.dpn,.dgl,.hbm,.gcard,.ck,.dl,.hd2,.bkb,.gear,.tab{transition:transform .16s var(--ea),background-color .2s,border-color .2s,opacity .2s}
+.btn:active,.add:active,.chip:active,.tl2:active,.dgrid button:active,.dact button:active,.dpn:active,.dgl:active,.hbm:active,.gcard:active,.bkb:active,.gear:active{transform:scale(.97)}
+.ck:active,.dl:active,.hd2:active{transform:scale(.9)}
+button:disabled{opacity:.4;cursor:default}
+.ck,.dl{position:relative}.ck::before,.dl::before{content:'';position:absolute;inset:-6px}
+.ck.on svg{animation:ckpop .3s var(--sp)}
+@keyframes ckpop{from{transform:scale(.4);opacity:.3}}
+.tk.done,.dhr.done{transition:opacity .3s}
+.rm *,.rm *::before,.rm *::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+.rm #pt{display:none}
+/* navigation: back button on pages opened from home, gear in the home header */
+.vb{position:relative}
+.bkb{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);inset-inline-start:14px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(10,10,11,.55);border:1px solid var(--ln);color:var(--gold);z-index:3}
+.bkb .i{width:20px;height:20px;transform:scaleX(-1)}
+.gear{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);inset-inline-start:14px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(10,10,11,.55);border:1px solid var(--ln);color:var(--gold);z-index:3}
+.gear .i{width:20px;height:20px}
+.hd{position:relative}
+/* dashboard */
+.dsh{margin-top:14px;display:grid;gap:10px}
+.dpn{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:12px 14px;text-align:start;color:inherit;width:100%}
+.dpn i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(232,213,168,.1);color:var(--gold);flex:none}
+.dpn span{flex:1;display:grid;min-width:0}.dpn small{color:var(--mu);font-size:12px}.dpn b{font-size:16px}
+.dpn em{font-style:normal;color:var(--gold);font-size:13.5px;flex:none}
+.dsh .dgrid{margin-top:0}
+.dact{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dact button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;border-radius:14px;border:1px dashed rgba(232,213,168,.35);color:var(--gold);font:600 13px 'Cairo'}
+.dact .i{width:14px;height:14px}
+.dblk{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:12px 14px}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.dh b{font-size:15px}.dh b small{color:var(--gold);font-weight:600;margin-inline-start:6px}
+.dh button{color:var(--mu);font-size:12.5px;padding:6px 4px;min-height:32px}
+.dhr{display:flex;align-items:center;gap:10px;padding:5px 0}.dhr .nm{flex:1;min-width:0;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dhr.done .nm{opacity:.5;text-decoration:line-through}
+.dgl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;text-align:start;color:inherit;padding:6px 0}.dgl .nm{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dgl em{font-style:normal;color:var(--gold);font-size:13px}.dgl .sbar{grid-column:1/-1;margin:2px 0 0}
+.dempty{width:100%;text-align:center;color:var(--gold);padding:12px 4px;min-height:44px;font-size:14px}
+/* tasks */
+.qd{margin:0 0 4px}.qd .chip{min-height:34px;padding:5px 12px;font-size:12.5px}
+.prs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.prs span{font-size:12.5px;color:var(--mu)}.prs .chip{min-height:34px;padding:5px 12px;font-size:12.5px}
+small.bd.pr{color:var(--gold);border-color:rgba(232,213,168,.45)}
+/* habits */
+.wk7{display:flex;gap:4px;margin-top:5px}
+.wd{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ln);display:block}
+.wd.on{background:var(--gold);border-color:var(--gold)}.wd.miss{border-color:rgba(255,157,176,.6)}.wd.due{border-color:rgba(232,213,168,.5)}.wd.off{opacity:.35}
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px}.mnav b{font-size:14.5px}.mnav .add{width:44px;min-height:40px;padding:0;font-size:20px}
+.hgrid.hdn{margin:0 0 2px}.hgrid.hdn em{font-style:normal;text-align:center;font-size:11.5px;color:var(--mu)}
+.hd2{display:grid;place-items:center;min-height:36px;aspect-ratio:auto;color:var(--mu)}.hd2 small{font-size:11.5px}.hd2.on{color:#0a0a0b;font-weight:700}.hd2.miss{border-color:rgba(255,157,176,.5)}.hd2.blank{border:0;background:none}
+/* goals */
+.nms{display:block;color:var(--mu);font-size:12px;margin-bottom:2px}
+.stp{justify-content:center}.stp .add{width:64px;font-size:22px;min-height:44px}
+/* stats */
+.tbars{display:flex;gap:6px;align-items:flex-end;height:150px;margin-top:8px}
+.tb{flex:1;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:end;gap:4px;height:100%}
+.tb b{font-size:12px;color:var(--mu);font-weight:600}.tb i{width:100%;max-width:30px;border-radius:7px 7px 3px 3px;background:rgba(232,213,168,.45);display:block;transform-origin:bottom}.tb.cur i{background:var(--gold)}.tb.cur b{color:var(--gold)}.tb small{font-size:10.5px;color:var(--mu);white-space:nowrap}
+.hrow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:5px 0}.hrow .nm{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hrow em{font-style:normal;color:var(--gold);font-size:12.5px}.hrow .sbar{grid-column:1/-1;margin:2px 0 0}
+#st-tr .chips{margin:0 0 6px}
+/* small screens and tablets */
+@media(max-width:340px){.dact{grid-template-columns:repeat(2,1fr)}.dgrid b{font-size:16px}.hd2 small{font-size:10.5px}}
+@media(min-width:700px){.dsh{grid-template-columns:1fr 1fr}.dsh .dpn,.dsh .dgrid,.dsh .dact{grid-column:1/-1}}

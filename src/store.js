@@ -27,3 +27,6 @@ S.CITY=ld('city','');S.PADJ=ld('padj',{});S.CALTS=ld('cal_ts',null);S.TMSRC='app
 export function I(n,c){return '<svg class="i"><use href="#i-'+n+'"/></svg>'}
 export function bn(t){var a=$('al');a.textContent=t;a.classList.add('on');setTimeout(function(){a.classList.remove('on')},9000);a.onclick=function(){a.classList.remove('on')};try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
 export function fdate(iso){try{return new Date(iso).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})}catch(e){return ''}}
+
+S.PF=MC.PF.sanitize(ld('prefs',null));S.hbm='';S.qd=0;
+try{document.documentElement.classList.toggle('rm',MC.PF.reducedMotion(S.PF,window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches))}catch(e){}

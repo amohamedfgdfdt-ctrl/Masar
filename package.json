@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/inject-sw.js",
     "preview": "vite preview",
-    "test": "node tests/run-tests.js && node tests/phase3-tests.js"
+    "test": "node tests/run-tests.js && node tests/phase3-tests.js && node tests/phase4-tests.js"
   },
   "devDependencies": {
     "vite": "^7.2.4"

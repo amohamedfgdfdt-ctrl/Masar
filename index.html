@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="./src/styles/motion.css">
 <link rel="stylesheet" href="./src/styles/pages.css">
 <link rel="stylesheet" href="./src/styles/phase3.css">
+<link rel="stylesheet" href="./src/styles/phase4.css">
 <link rel="stylesheet" href="./src/styles/desktop.css">
 <script>try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add("native")}catch(e){}</script>
 </head>
@@ -44,13 +45,14 @@
 <symbol id="i-gym" viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></symbol>
 <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></symbol>
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
 </defs></svg>
 <canvas id="pt" aria-hidden="true"></canvas>
 <div class="app">
 <main class="view on" id="v-home">
-  <header class="hd"><img class="bg" src="./assets/bg-header.jpg" alt="" decoding="async"><div class="hdc"><div class="brand"><img src="./assets/logo-brand.png" alt=""><h1>مَسَار</h1></div><p class="vs">وَأَنْ لَيْسَ لِلْإِنْسَانِ إِلَّا مَا سَعَى</p><small id="dt"></small></div><div class="core" id="core" aria-hidden="true"><i class="rg r1"></i><i class="rg r2"></i><i class="rg r3"></i><i class="rg r4"></i><i class="wv"></i><i class="orb2"></i></div></header><div class="vbody">
+  <header class="hd"><img class="bg" src="./assets/bg-header.jpg" alt="" decoding="async"><div class="hdc"><div class="brand"><img src="./assets/logo-brand.png" alt=""><h1>مَسَار</h1></div><p class="vs">وَأَنْ لَيْسَ لِلْإِنْسَانِ إِلَّا مَا سَعَى</p><small id="dt"></small></div><button class="gear" data-setopen aria-label="الإعدادات"><svg class="i"><use href="#i-gear"/></svg></button><div class="core" id="core" aria-hidden="true"><i class="rg r1"></i><i class="rg r2"></i><i class="rg r3"></i><i class="rg r4"></i><i class="wv"></i><i class="orb2"></i></div></header><div class="vbody">
   <section class="cd goal rv" style="--i:0"><img src="./assets/bg-goal.jpg" alt="" decoding="async"><div class="gc"><div class="gh"><div><h2>هدفك دائماً</h2><input id="gi" placeholder="اكتب هدفك هنا" maxlength="80" autocomplete="off"></div><i class="gi"><svg class="i"><use href="#i-target"/></svg></i></div><button class="edit" id="ge">تعديل الهدف <svg class="i"><use href="#i-pen"/></svg></button></div></section>
   <section class="tiles rv" style="--i:1">
     <button class="tl2" data-go="prayers"><i class="t-g"><svg class="i"><use href="#i-mosque"/></svg></i><b>الصلوات</b><small id="t-p"></small></button>
@@ -62,7 +64,7 @@
     <button class="tl2" data-go="planner"><i class="t-o"><svg class="i"><use href="#i-bolt"/></svg></i><b>تخطيط الأسبوع</b><small></small></button>
     <button class="tl2 ring" data-go="stats"><svg viewBox="0 0 100 100"><circle class="tr"/><circle class="pg" id="rg"/></svg><b id="pc">0%</b><small id="pm">مهام</small></button>
   </section>
-  <section class="dgrid rv" style="--i:2" id="dash" aria-label="ملخص اليوم"></section>
+  <section class="dsh rv" style="--i:2" id="dash" aria-label="ملخص اليوم"></section>
   <p class="say" id="say" aria-live="polite"></p>
   <div class="g2">
     <section class="cd qt rv" style="--i:6"><img src="./assets/bg-quote.jpg" alt="" decoding="async"><div class="qc">الأحلام لا تتحقق بالصدفة.. بل بالاستمرار</div><div class="sbar"><i id="qb"></i></div><svg class="trail" id="trail" aria-hidden="true"><rect class="tk0"/><rect class="tk1" id="tp"/><rect class="tk2"/></svg></section>
@@ -80,6 +82,7 @@
 <main class="view" id="v-tasks">
   <div class="vb vb1"><h2>المهام</h2></div><div class="vbody"><p class="faint" style="color:var(--mu);font-size:12px;margin:0 4px"><span style="display:inline-flex;vertical-align:middle;margin-inline-end:4px"><svg class="i"><use href="#i-target"/></svg></span><span id="g2"></span></p>
   <div class="frm"><input class="in" id="ti" placeholder="عنوان المهمة"><button class="btn" id="ta">أضف</button></div>
+  <div class="chips qd" id="qdb" role="group" aria-label="موعد المهمة السريعة"></div>
   <div class="chips tfb" id="tfb" role="group" aria-label="تصفية المهام"></div>
   <button class="add" data-tnew style="margin:0 0 10px">مهمة بتفاصيل أو تكرار</button>
   <div id="tl"></div>
@@ -94,7 +97,11 @@
   <div class="cd st3"><div><b id="s1">0</b><small>مهام منجزة</small></div><div><b id="s2">0</b><small>صلوات مسجلة</small></div><div><b id="s3">0</b><small>أيام متتالية</small></div></div>
   <div class="sec">آخر 7 أيام</div>
   <div class="cd"><div class="bars" id="bars"></div><div class="lab" id="lab"></div></div>
+  <div class="sec">المهام المنجزة</div><div class="cd" id="st-tr"></div>
+  <div class="sec">اتساق العادات</div><div class="cd" id="st-hb"></div>
+  <div class="sec">تقدّم الأهداف</div><div class="cd" id="st-gl"></div>
   <div class="sec">سلسلة الاستمرارية</div><div class="cd"><div class="chain" id="chain"></div><p id="chn" style="color:var(--mu);font-size:13px;margin-top:12px;text-align:center"></p></div>
+<div class="sec">الإعدادات</div><div class="cd"><button class="add" data-setopen style="width:100%">فتح الإعدادات</button></div>
 <div class="sec">بياناتك</div>
   <div class="cd bk" id="bk">
     <p id="bks"></p>
