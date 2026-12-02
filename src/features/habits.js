@@ -22,7 +22,7 @@ export function weekDots(h) {
   var i, o = '';
   for (i = 6; i >= 0; i--) {
     var d = DU.addDays(S.today, -i), done = HB.isDone(S.HL, h.id, d), sch = HB.isScheduled(h, d);
-    o += '<i class="wd ' + (done ? 'on' : (sch && d < S.today && h.fr.t !== 'weekly' ? 'miss' : (sch ? 'due' : 'off'))) + '"></i>';
+    o += '<i class="wdt ' + (done ? 'on' : (sch && d < S.today && h.fr.t !== 'weekly' ? 'miss' : (sch ? 'due' : 'off'))) + '"></i>';
   }
   return '<span class="wk7" aria-hidden="true">' + o + '</span>';
 }

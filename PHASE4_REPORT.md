@@ -56,3 +56,16 @@ JS bundle about 153 kB (50 kB gzip). No new dependencies. Dashboard refreshes ev
 
 ## Deployment
 Push to `main`. CI runs `npm ci`, `npm test` under UTC and Africa/Cairo, then builds and deploys to GitHub Pages. No APK change.
+
+## Fix 2: add/edit sheets fit the screen
+The shared bottom sheet had no height limit, so tall forms (new goal, new habit) were cut off on phones. The sheet is now capped at the screen height and the forms are more compact (smaller spacing and chips, type and progress-mode rows on one line). Checked in headless Chrome at 320x568, 360x640 and 390x844: the new goal, new habit and new task sheets fit without scrolling. If a sheet is ever taller than the screen (for example the habit detail sheet), its body scrolls instead of being cut off.
+
+## Fix 3: sizing audit (all screens and sheets)
+Checked 9 pages (home, tasks, habits, goals, stats, notes, planner, prayers, adhkar) and the new goal, new habit, new task, new note, settings, habit detail and goal detail sheets at 320x568, 360x640, 412x915, 768x1024 and 1280x800 in headless Chrome, with long Arabic titles and seeded data: horizontal overflow, clipped text, small tap targets, sheets taller than the screen.
+Found and fixed:
+- Planner (weekly schedule) days were squeezed to about 24 px. Cause: my Phase 4 habit dot class `.wd` clashed with the planner's `.wd`. Renamed the dots to `.wdt`. This was a Phase 4 regression.
+- Home was wider than the screen on 320 px phones (dashboard grids). Fixed with min-width rules; quick actions become 2 columns under 340 px.
+- Stats weekly bars were cut at the edge on 360 px. Fixed.
+- Notes close button and goal milestone delete button were too small to tap. Enlarged.
+Not changed on purpose: the adhkar pills row and task filter chips scroll sideways by design. On 320x568 phones the chips in add sheets are 28 px high so the form fits. The habit and goal detail sheets are longer than a small screen, so their body scrolls inside the sheet.
+Not verified: real phones.

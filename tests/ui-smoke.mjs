@@ -56,7 +56,7 @@ await send('Runtime.evaluate', { expression: 'history.back()' }); await sleep(50
 ck('back closes the sheet and stays on habits page', await ev(`!document.getElementById('sh').classList.contains('on')&&document.getElementById('v-habits').classList.contains('on')`));
 await click('[data-hbo]'); await sleep(300); await click('[data-hbmn]'); await sleep(200);
 ck('month navigation changes month', await ev(`document.querySelector('.mnav b').textContent`) !== '');
-ck('habit row shows 7-day strip', await ev(`document.querySelectorAll('.hbr .wk7 .wd').length`) === 7);
+ck('habit row shows 7-day strip', await ev(`document.querySelectorAll('.hbr .wk7 .wdt').length`) === 7);
 await click('#shx'); await sleep(400); await click('.tab[data-go=home]'); await sleep(300);
 // tasks
 await click('.tab[data-go=tasks]'); await sleep(300);

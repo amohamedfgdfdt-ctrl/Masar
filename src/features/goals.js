@@ -39,11 +39,11 @@ function form(g) {
   showSheet(g ? 'تعديل الهدف' : 'هدف جديد',
     field('العنوان', '<input class="in" id="gf-n" maxlength="120" autocomplete="off" value="' + ea(g ? g.n : '') + '">') +
     field('وصف (اختياري)', '<input class="in" id="gf-d" maxlength="600" autocomplete="off" value="' + ea(g ? g.desc || '' : '') + '">') +
-    '<div class="fl">النوع</div>' + chips('type', [['short', 'قصير المدى'], ['long', 'طويل المدى']], g ? g.type : 'short') +
+    '<div class="frl"><div class="fl">النوع</div>' + chips('type', [['short', 'قصير المدى'], ['long', 'طويل المدى']], g ? g.type : 'short') + '</div>' +
     '<div class="fl">التصنيف</div>' + chips('cat', GL.GOAL_CATS.map(function (c) { return [c, GL.GOAL_CAT_LABELS[c]]; }), g ? g.cat : 'life') +
     '<div class="row"><div style="flex:1">' + field('تاريخ البداية', '<input class="in" id="gf-sd" type="date" value="' + (g ? g.sd : S.today) + '">') + '</div><div style="flex:1">' + field('الموعد المستهدف', '<input class="in" id="gf-td" type="date" value="' + (g && g.td ? g.td : '') + '">') + '</div></div>' +
     '<div class="row"><div style="flex:1">' + field('هدف رقمي (اختياري)', '<input class="in" id="gf-t" type="number" min="0" step="any" placeholder="مثال: 12" value="' + (meas ? g.target : '') + '">') + '</div><div style="flex:1">' + field('الوحدة', '<input class="in" id="gf-u" maxlength="20" placeholder="كتاب، كجم..." value="' + ea(g ? g.unit || '' : '') + '">') + '</div></div>' +
-    '<div class="fl">لو من غير رقم، التقدّم يتحسب من</div>' + chips('pm', [['manual', 'تحديث يدوي'], ['milestones', 'المراحل']], g ? g.pm : 'manual') +
+    '<div class="frl"><div class="fl">التقدّم (لو من غير رقم)</div>' + chips('pm', [['manual', 'يدوي'], ['milestones', 'المراحل']], g ? g.pm : 'manual') + '</div>' +
     '<p class="fe" id="gf-e" role="alert"></p><button class="btn" id="gf-s" style="width:100%;margin-top:6px">' + (g ? 'حفظ التعديل' : 'إضافة الهدف') + '</button>');
   var sh = $('shb'); onChip(function () {});
   $('gf-s').onclick = function () {

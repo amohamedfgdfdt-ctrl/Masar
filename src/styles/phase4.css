@@ -41,8 +41,8 @@ button:disabled{opacity:.4;cursor:default}
 small.bd.pr{color:var(--gold);border-color:rgba(232,213,168,.45)}
 /* habits */
 .wk7{display:flex;gap:4px;margin-top:5px}
-.wd{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ln);display:block}
-.wd.on{background:var(--gold);border-color:var(--gold)}.wd.miss{border-color:rgba(255,157,176,.6)}.wd.due{border-color:rgba(232,213,168,.5)}.wd.off{opacity:.35}
+.wdt{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ln);display:block}
+.wdt.on{background:var(--gold);border-color:var(--gold)}.wdt.miss{border-color:rgba(255,157,176,.6)}.wdt.due{border-color:rgba(232,213,168,.5)}.wdt.off{opacity:.35}
 .mnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px}.mnav b{font-size:14.5px}.mnav .add{width:44px;min-height:40px;padding:0;font-size:20px}
 .hgrid.hdn{margin:0 0 2px}.hgrid.hdn em{font-style:normal;text-align:center;font-size:11.5px;color:var(--mu)}
 .hd2{display:grid;place-items:center;min-height:36px;aspect-ratio:auto;color:var(--mu)}.hd2 small{font-size:11.5px}.hd2.on{color:#0a0a0b;font-weight:700}.hd2.miss{border-color:rgba(255,157,176,.5)}.hd2.blank{border:0;background:none}
@@ -58,3 +58,34 @@ small.bd.pr{color:var(--gold);border-color:rgba(232,213,168,.45)}
 /* small screens and tablets */
 @media(max-width:340px){.dact{grid-template-columns:repeat(2,1fr)}.dgrid b{font-size:16px}.hd2 small{font-size:10.5px}}
 @media(min-width:700px){.dsh{grid-template-columns:1fr 1fr}.dsh .dpn,.dsh .dgrid,.dsh .dact{grid-column:1/-1}}
+/* sheets: never taller than the screen; header stays, body scrolls */
+.sheet{max-height:92vh;max-height:92dvh;display:flex;flex-direction:column}
+.sheet .sh-h{flex:none}
+.sheet #shb{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+/* compact sheet forms so the add/edit sheets fit small screens without scrolling */
+.sheet{padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 12px)}
+.sheet .sh-h{margin-bottom:6px}.sheet .sh-h b{font-size:17px}.sheet .sh-h button{width:36px;height:36px}
+#shb .fld{gap:3px;margin:0 0 6px}
+#shb .fld>span,#shb .fl{font-size:12px;margin:0 2px}
+#shb .in{padding:6px 10px;font-size:14.5px;border-radius:11px;min-height:38px}
+#shb .chips{gap:6px;margin:3px 0 6px}
+#shb .chip{padding:4px 11px;min-height:32px;font-size:12.5px}
+#shb .row{gap:8px}
+#shb .btn{padding:10px 12px;margin-top:2px!important}
+#shb .fe{margin:2px 0;min-height:0}
+#shb .fe:empty{display:none}
+@media(max-height:700px){#shb .chip{min-height:30px;padding:3px 10px;font-size:12px}#shb .in{min-height:36px;padding:5px 9px}#shb .fld{margin-bottom:4px}}
+#shb .frl{display:flex;align-items:center;flex-wrap:wrap;column-gap:8px}
+#shb .frl .fl{flex:none}#shb .frl .chips{margin:3px 0 5px}
+@media(max-height:600px){.sheet{padding-top:8px}.sheet .sh-h{margin-bottom:2px}.sheet .sh-h button{width:32px;height:32px}#shb .chip{min-height:28px;padding:2px 9px;font-size:11.5px}#shb .chips{gap:5px;margin:2px 0 4px}#shb .in{min-height:32px;padding:3px 8px;font-size:14px}#shb .fld{gap:2px;margin-bottom:3px}#shb .fld>span,#shb .fl{font-size:11.5px}#shb .btn{padding:7px 10px}}
+/* sizing audit fixes */
+.tb{min-width:0}.tb small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.nt .xx{min-width:40px;min-height:40px;display:grid;place-items:center;top:0;inset-inline-end:2px}
+.dsh{grid-template-columns:minmax(0,1fr)}.dsh>*{min-width:0}
+.dgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.dact{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dgrid button{padding-inline:4px}.dgrid button small,.dgrid button span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media(max-width:340px){.dact{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:700px){.dsh{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rs button,.gms button,.gm button{min-width:40px;min-height:40px}
+.sbx button,.row>button.btn{min-width:40px}
+[data-gmx]{min-width:40px;min-height:40px}
