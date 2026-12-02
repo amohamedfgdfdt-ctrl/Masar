@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Masar palette (same values as the web app): near-black background, gold accent. -->
+    <color name="colorPrimary">#0A0A0B</color>
+    <color name="colorPrimaryDark">#0A0A0B</color>
+    <color name="colorAccent">#E8D5A8</color>
+    <color name="masarBackground">#0A0A0B</color>
+</resources>

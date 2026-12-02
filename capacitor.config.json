@@ -1,0 +1,6 @@
+{
+  "appId": "com.masar.app",
+  "appName": "مَسَار",
+  "webDir": "dist",
+  "android": { "allowMixedContent": false }
+}
