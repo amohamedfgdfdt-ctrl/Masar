@@ -8,6 +8,7 @@ import { renderHabits, habitSummary } from './features/habits.js';
 import { renderGoals } from './features/goals.js';
 import { renderDash, tickDash } from './features/dashboard.js';
 import './features/prefs-ui.js';
+import { initUpdates } from './features/update-ui.js';
 import { confirmSheet } from './ui/forms.js';
 import { quickDates } from './features/tasks.js';
 import { notes } from './features/notes.js';
@@ -75,7 +76,7 @@ function rollDay(){if(!MC.dayChanged(S.today))return;S.today=ds(new Date());setD
 document.addEventListener('visibilitychange',function(){if(!document.hidden)rollDay()});addEventListener('pageshow',rollDay);addEventListener('focus',rollDay);
 S.hooks.render=render;
 setInterval(function(){rollDay();chk()},20000);
-setInterval(tickCountdown,1000);setInterval(tickDash,15000);quickDates();
+initUpdates();setInterval(tickCountdown,1000);setInterval(tickDash,15000);quickDates();
 try{document.documentElement.style.setProperty('--hdr','url("'+document.querySelector('.hd .bg').src+'")')}catch(e){}
 initPrayers();
 wkMat();wkRender();getCal();nst();hm();render();chk();startupChecks();initSystem();

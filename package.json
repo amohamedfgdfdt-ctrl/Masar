@@ -8,10 +8,12 @@
     "dev": "vite",
     "build": "vite build && node scripts/inject-sw.js",
     "preview": "vite preview",
-    "test": "node tests/run-tests.js && node tests/phase3-tests.js && node tests/phase4-tests.js && node tests/phase5a-tests.js",
+    "test": "node tests/run-tests.js && node tests/phase3-tests.js && node tests/phase4-tests.js && node tests/phase5a-tests.js && node tests/phase5b-tests.js",
     "build:android": "VITE_BASE=./ npm run build && npx cap sync android",
     "android:debug": "npm run build:android && cd android && ./gradlew assembleDebug",
     "android:release": "npm run build:android && cd android && ./gradlew assembleRelease",
+    "test:java": "node scripts/test-java.mjs",
+    "update:manifest": "node scripts/update-manifest.mjs",
     "android:open": "npx cap open android"
   },
   "devDependencies": {

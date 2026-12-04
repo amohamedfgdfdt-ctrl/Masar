@@ -89,3 +89,9 @@ small.bd.pr{color:var(--gold);border-color:rgba(232,213,168,.45)}
 .rs button,.gms button,.gm button{min-width:40px;min-height:40px}
 .sbx button,.row>button.btn{min-width:40px}
 [data-gmx]{min-width:40px;min-height:40px}
+/* update UI (Phase 5B) */
+.dupd{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:start;color:inherit;background:var(--card);border:1px solid rgba(232,213,168,.45);border-radius:18px;padding:12px 14px;min-height:56px}
+.dupd span{display:grid;min-width:0}.dupd small{color:var(--mu);font-size:12px}.dupd b{font-size:15px;color:var(--gold)}
+.dupd em{font-style:normal;color:#0a0a0b;background:var(--gold);border-radius:999px;padding:4px 14px;font-size:13px;font-weight:700;flex:none}
+.upn{margin:4px 0 8px;padding-inline-start:18px;display:grid;gap:3px;font-size:13.5px;color:var(--tx)}
+.upe{color:var(--gold)}.upp{text-align:center;direction:rtl;margin:2px 0 8px}

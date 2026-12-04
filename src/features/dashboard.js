@@ -2,6 +2,7 @@
 import { S, $, esc, ea, I } from '../store.js';
 import * as MC from '../core/index.js';
 import { nextInfo } from './prayers.js';
+import { updCard } from './update-ui.js';
 
 function sec(k) { return S.PF.sections[k] !== false; }
 function prayerStrip() {
@@ -34,7 +35,7 @@ export function renderDash() {
   var el = $('dash'); if (!el) return;
   var td = S.T.filter(function (t) { return t.d === S.today && !t.x; }), tdDone = td.filter(function (t) { return t.done; }).length;
   var od = MC.RC.overdueCount(S.T, S.today), hs = MC.HB.daySummary(S.HB, S.HL, S.today), gs = MC.GL.overall(S.GL);
-  var h = (sec('prayer') ? prayerStrip() : '') +
+  var h = updCard() + (sec('prayer') ? prayerStrip() : '') +
     '<div class="dgrid"><button data-go="tasks" data-tf="today"><b>' + tdDone + '/' + td.length + '</b><small>مهام اليوم</small></button>' +
     '<button data-go="tasks" data-tf="overdue"' + (od ? ' class="warn"' : '') + '><b>' + od + '</b><small>متأخرة</small></button>' +
     '<button data-go="habits"><b>' + hs.done + '/' + hs.scheduled + '</b><small>عادات اليوم</small></button>' +

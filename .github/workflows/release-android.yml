@@ -1,0 +1,69 @@
+name: Release Android APK
+# Push a tag such as v1.7 (must equal versionName in android/app/build.gradle).
+# Builds a SIGNED release APK, attaches it to a GitHub Release, then publishes update.json that points at it.
+# Needs the 4 repository secrets listed in RELEASING.md. It fails (never falls back to another key) if any is missing.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  actions: write
+concurrency: release-android
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Check tag matches app version
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' android/app/build.gradle)
+          [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} != versionName v$V"; exit 1; }
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+      - name: Check signing secrets exist
+        env:
+          B64: ${{ secrets.MASAR_KEYSTORE_B64 }}
+          KP: ${{ secrets.MASAR_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.MASAR_KEY_ALIAS }}
+          KK: ${{ secrets.MASAR_KEY_PASSWORD }}
+        run: |
+          for v in B64 KP KA KK; do [ -n "${!v}" ] || { echo "missing secret for $v. See RELEASING.md"; exit 1; }; done
+          echo "$B64" | base64 -d > "$RUNNER_TEMP/masar.keystore"
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:java
+      - run: npm run build:android
+      - name: Build signed APK
+        working-directory: android
+        env:
+          MASAR_KEYSTORE: ${{ runner.temp }}/masar.keystore
+          MASAR_KEYSTORE_PASSWORD: ${{ secrets.MASAR_KEYSTORE_PASSWORD }}
+          MASAR_KEY_ALIAS: ${{ secrets.MASAR_KEY_ALIAS }}
+          MASAR_KEY_PASSWORD: ${{ secrets.MASAR_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
+      - name: Verify the APK is signed and name it
+        run: |
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK" | tee "$RUNNER_TEMP/certs.txt"
+          grep -q "Signer #1 certificate SHA-256" "$RUNNER_TEMP/certs.txt"
+          cp "$APK" "Masar-${VERSION}.apk"
+          sha256sum "Masar-${VERSION}.apk"
+      - name: Create GitHub Release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          NOTES=release-notes/${VERSION}.txt; [ -f "$NOTES" ] || echo "Masar ${VERSION}" > "$NOTES"
+          gh release create "${GITHUB_REF_NAME}" "Masar-${VERSION}.apk" --title "Masar ${VERSION}" --notes-file "$NOTES"
+      - name: Publish update.json (points at the real asset)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/Masar-${VERSION}.apk"
+          git fetch origin main && git checkout -B main origin/main
+          node scripts/update-manifest.mjs --apk "Masar-${VERSION}.apk" --url "$URL"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.json && git commit -m "Publish update manifest for ${GITHUB_REF_NAME}" && git push origin main
+          gh workflow run deploy.yml --ref main

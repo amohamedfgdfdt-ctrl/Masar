@@ -10,3 +10,4 @@ export * as HB from './habits.js';
 export * as GL from './goals.js';
 export * as PF from './prefs.js';
 export * as TR from './trends.js';
+export * as UP from './update.js';

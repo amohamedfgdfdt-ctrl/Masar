@@ -9,5 +9,6 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         NativePrayerScheduler.createTakbirChannel(this);
         registerPlugin(MasarSettingsPlugin.class);
+        registerPlugin(MasarUpdatePlugin.class);
     }
 }

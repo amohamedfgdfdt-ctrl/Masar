@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "package": "com.masar.app",
+  "latest": {
+    "versionCode": 8,
+    "versionName": "1.7",
+    "releaseDate": "2026-12-02",
+    "notes": ["نظام التحديث داخل التطبيق"],
+    "minSupportedVersionCode": 1,
+    "apk": null
+  }
+}

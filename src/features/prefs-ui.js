@@ -4,6 +4,7 @@ import * as MC from '../core/index.js';
 import { showSheet } from '../ui/sheets.js';
 import { chips, chipVal, onChip, field } from '../ui/forms.js';
 import { isNative } from '../services/native-notifications.js';
+import { settingsRow, fillSettingsVersion } from './update-ui.js';
 
 var SEC_LABELS = { prayer: 'الصلاة القادمة', actions: 'أزرار الإضافة السريعة', habits: 'عادات اليوم', goals: 'الأهداف النشطة' };
 export function applyPrefs() {
@@ -17,7 +18,9 @@ export function openSettings() {
     '<div class="fl">أقسام الصفحة الرئيسية</div>' + chips('sections', MC.PF.SECTIONS.map(function (k) { return [k, SEC_LABELS[k]]; }), on, true) +
     '<div class="fl">حذف المهام</div>' + chips('cdel', [['1', 'اطلب تأكيد'], ['0', 'احذف مع تراجع']], S.PF.confirmDelete ? '1' : '0') +
     '<div class="fl">إشعارات الصلاة</div><p class="rs-n" style="margin:0">' + (isNative() ? 'من زر تفعيل تنبيه الصلاة في صفحة الصلوات.' : 'إشعارات الصلاة شغّالة في تطبيق أندرويد فقط. نسخة الويب ما بتبعتش إشعارات.') + '</p>' +
+    settingsRow() +
     '<p class="rs-n">الإعدادات دي محفوظة على الجهاز ده بس وما بتدخلش في النسخ الاحتياطي.</p>');
+  fillSettingsVersion();
   var sh = $('shb');
   onChip(function (e) {
     var n = e.target.dataset.chips; if (!n) return;
